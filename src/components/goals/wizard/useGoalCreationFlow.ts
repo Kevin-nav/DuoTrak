@@ -17,6 +17,7 @@ import {
   recommendSupportSystems,
 } from "../../../../packages/domain/src/goalSystems";
 import { buildStepList, formSchema, steps, type GoalCreationFormValues } from "@/components/goals/wizard/types";
+import { buildAiPlanJson, mapPlanTaskToGoalTask } from "@/components/goals/wizard/planPayload";
 
 const stepFields: (keyof GoalCreationFormValues)[][] = [
   ["goalType", "goalName"],
@@ -126,7 +127,7 @@ export function useGoalCreationFlow() {
     isPending: isCreatingGoal,
     mutate: (data: any) => {
       setIsCreatingGoal(true);
-      createGoal(data)
+      createGoalWithInstances(data)
         .then(() => {
           toast({
             title: "Goal Created!",
@@ -614,17 +615,6 @@ export function useGoalCreationFlow() {
     const parsedEndDate = goalType === "target-date" && targetDeadline ? Date.parse(targetDeadline) : NaN;
     const endDate = Number.isFinite(parsedEndDate) ? parsedEndDate : undefined;
 
-    const computeWindowDuration = (start?: string | null, end?: string | null): number | undefined => {
-      if (!start || !end) return undefined;
-      const startMatch = start.match(/^(\d{1,2}):(\d{2})$/);
-      const endMatch = end.match(/^(\d{1,2}):(\d{2})$/);
-      if (!startMatch || !endMatch) return undefined;
-      const startMinutes = Number(startMatch[1]) * 60 + Number(startMatch[2]);
-      const endMinutes = Number(endMatch[1]) * 60 + Number(endMatch[2]);
-      const duration = endMinutes >= startMinutes ? endMinutes - startMinutes : 24 * 60 - startMinutes + endMinutes;
-      return duration > 0 ? duration : undefined;
-    };
-
     const profileDefaults = (() => {
       try {
         return selectedTemplate?.profile_defaults_json ? JSON.parse(selectedTemplate.profile_defaults_json) : {};
@@ -664,16 +654,7 @@ export function useGoalCreationFlow() {
       time_commitment: timeCommitment,
       accountability_type: accountabilityType,
       planning_mode: planningMode,
-      ai_plan_json: planningMode === "ai" ? JSON.stringify({
-        milestones: (effectivePlan.milestones || []).map((milestone: any) => ({
-          name: milestone.title,
-          description: milestone.description,
-          target_week: 1,
-          progress_weight: 100,
-          task_count: milestone.tasks?.length || 0,
-        })),
-        generated_at: new Date().toISOString(),
-      }) : undefined,
+      ai_plan_json: buildAiPlanJson(finalGoalPlan ?? effectivePlan),
       support_systems:
         !isSharedGoal && selectedSupportSystem
           ? [{
@@ -685,47 +666,27 @@ export function useGoalCreationFlow() {
             }]
           : undefined,
       tasks: (effectivePlan.milestones || []).flatMap((milestone: any) =>
-        (milestone.tasks || []).map((task: any) => ({
-          name: task.description,
-          description: task.success_metric ?? task.successMetric,
-          repeat_frequency: task.recommended_cadence ?? task.recommendedCadence ?? "daily",
-          time_window: task.recommended_time_windows?.[0] ?? task.recommendedTimeWindows?.[0] ?? timeWindow,
-          accountability_type: accountabilityType,
-          verification_mode: task.verification_mode ?? task.verificationMode ?? "photo",
-          verification_mode_reason:
-            task.verification_mode_reason ?? task.verificationModeReason ?? "Photo verification offers clear evidence.",
-          verification_confidence:
-            typeof (task.verification_confidence ?? task.verificationConfidence) === "number"
-              ? (task.verification_confidence ?? task.verificationConfidence)
-              : 0.85,
-          time_window_start: task.time_window_start ?? task.timeWindowStart ?? undefined,
-          time_window_end: task.time_window_end ?? task.timeWindowEnd ?? undefined,
-          time_window_duration_minutes:
-            typeof task.time_window_duration_minutes === "number"
-              ? task.time_window_duration_minutes
-              : typeof task.timeWindowDurationMinutes === "number"
-                ? task.timeWindowDurationMinutes
-                : computeWindowDuration(task.time_window_start ?? task.timeWindowStart, task.time_window_end ?? task.timeWindowEnd),
-          requires_partner_review:
-            typeof (task.partner_required ?? task.partnerRequired) === "boolean"
-              ? (task.partner_required ?? task.partnerRequired)
-              : true,
-          auto_approval_policy: task.auto_approval_policy || "time_window_only",
-          auto_approval_timeout_hours: task.auto_approval_timeout_hours ?? 24,
-          auto_approval_min_confidence: task.auto_approval_min_confidence ?? 0.85,
-          is_template_task: true,
-          cadence_type: task.cadence?.type ?? undefined,
-          cadence_days: task.cadence?.days_of_week ?? undefined,
-          cadence_duration_weeks: task.cadence?.duration_weeks ?? undefined,
-          difficulty_level: task.difficulty_level ?? undefined,
-          minimum_viable_action: task.minimum_viable_action ?? undefined,
-        })),
+        (milestone.tasks || []).map((task: any) =>
+          mapPlanTaskToGoalTask(task, {
+            accountabilityType,
+            fallbackTimeWindow: timeWindow,
+          }),
+        ),
       ),
     };
 
     try {
       setIsCreatingGoal(true);
       if (isSharedGoal) {
+        if (!sharedGoalMode || !userDetails?.partner_id || !userDetails?.partnership_id) {
+          toast({
+            title: "Partner required",
+            description: "Shared goals need an active partnership before they can be created.",
+            variant: "destructive",
+          });
+          return;
+        }
+
         if (selectedSupportSystem) {
           toast({
             title: "Support systems stay personal in V1",

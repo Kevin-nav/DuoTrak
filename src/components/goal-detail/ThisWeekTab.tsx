@@ -3,12 +3,13 @@
 import { motion } from "framer-motion";
 import {
   AlertCircle,
+  Calendar,
   CheckCircle2,
   Clock,
   Mic,
   Target,
 } from "lucide-react";
-import { actionLabelForMode, resolveVerificationMode } from "./utils";
+import { actionLabelForMode, getTaskScheduleSummary, resolveVerificationMode } from "./utils";
 
 export default function ThisWeekTab({
   weekStart,
@@ -116,6 +117,7 @@ export default function ThisWeekTab({
                       } as any,
                       task.task_accountability_type || undefined
                     );
+                    const schedule = getTaskScheduleSummary(task);
                     const isDone = task.status === "completed" || task.status === "verified";
                     return (
                       <motion.div
@@ -152,6 +154,11 @@ export default function ThisWeekTab({
                                 {statusBadge(task)}
                                 {activityTime(task) ? ` - ${activityTime(task)}` : ""}
                               </p>
+                              {schedule.cadenceLabel || schedule.windowLabel ? (
+                                <p className="mt-1 text-[10px] text-muted-foreground">
+                                  {[schedule.cadenceLabel, schedule.windowLabel].filter(Boolean).join(" • ")}
+                                </p>
+                              ) : null}
                             </div>
                           </div>
 
@@ -165,10 +172,24 @@ export default function ThisWeekTab({
                           ) : null}
                         </div>
                         <div className="ml-[1.65rem] mt-2 flex flex-wrap gap-1.5">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-sand/60 px-2 py-0.5 text-[10px] font-medium text-espresso">
-                            <Clock className="h-2.5 w-2.5" />
-                            {task.task_time_window_duration_minutes || 60}min
-                          </span>
+                          {schedule.cadenceLabel ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-sand/60 px-2 py-0.5 text-[10px] font-medium text-espresso">
+                              <Calendar className="h-2.5 w-2.5" />
+                              {schedule.cadenceLabel}
+                            </span>
+                          ) : null}
+                          {schedule.durationLabel ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-sand/60 px-2 py-0.5 text-[10px] font-medium text-espresso">
+                              <Clock className="h-2.5 w-2.5" />
+                              {schedule.durationLabel}
+                            </span>
+                          ) : null}
+                          {schedule.windowLabel ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-sand/60 px-2 py-0.5 text-[10px] font-medium text-espresso">
+                              <Clock className="h-2.5 w-2.5" />
+                              {schedule.windowLabel}
+                            </span>
+                          ) : null}
                           <span className="inline-flex items-center gap-1 rounded-full bg-sand/60 px-2 py-0.5 text-[10px] font-medium text-espresso">
                             {mode === "voice" ? (
                               <Mic className="h-2.5 w-2.5" />

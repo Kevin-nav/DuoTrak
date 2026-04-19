@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { CalendarClock, CheckCircle2, Clock3, XCircle } from "lucide-react";
+import { Calendar, CalendarClock, CheckCircle2, Clock3, XCircle } from "lucide-react";
+import { getTaskScheduleSummary } from "./utils";
 
 type FilterKey = "all" | "past" | "today" | "future";
 
@@ -78,38 +79,54 @@ export default function AllTasksTab({
             No task instances in this range.
           </div>
         ) : (
-          rows.map((row) => (
-            <div
-              key={row._id}
-              className="rounded-xl border border-border/50 bg-background/50 px-3 py-2.5 transition-colors hover:bg-background/80"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-foreground">{row.task_name}</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    {new Date(row.instance_date).toLocaleDateString()} - {statusLabel(row)}
-                  </p>
-                  {timestampLabel(row) ? (
-                    <p className="mt-0.5 text-[10px] text-muted-foreground">
-                      Updated: {timestampLabel(row)}
+          rows.map((row) => {
+            const schedule = getTaskScheduleSummary(row);
+            return (
+              <div
+                key={row._id}
+                className="rounded-xl border border-border/50 bg-background/50 px-3 py-2.5 transition-colors hover:bg-background/80"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground">{row.task_name}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {new Date(row.instance_date).toLocaleDateString()} - {statusLabel(row)}
                     </p>
-                  ) : null}
+                    {schedule.cadenceLabel || schedule.windowLabel || schedule.durationLabel ? (
+                      <p className="mt-0.5 text-[10px] text-muted-foreground">
+                        {[schedule.cadenceLabel, schedule.windowLabel, schedule.durationLabel].filter(Boolean).join(" • ")}
+                      </p>
+                    ) : null}
+                    {timestampLabel(row) ? (
+                      <p className="mt-0.5 text-[10px] text-muted-foreground">
+                        Updated: {timestampLabel(row)}
+                      </p>
+                    ) : null}
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-sand/60 px-2 py-0.5 text-[10px] font-medium text-espresso">
+                    {row.status === "completed" || row.status === "verified" ? (
+                      <CheckCircle2 className="h-3 w-3" />
+                    ) : row.status === "missed" || row.status === "skipped" || row.status === "failed" ? (
+                      <XCircle className="h-3 w-3" />
+                    ) : row.status === "pending-verification" || row.status === "pending_verification" ? (
+                      <CalendarClock className="h-3 w-3" />
+                    ) : (
+                      <Clock3 className="h-3 w-3" />
+                    )}
+                    {row.status}
+                  </span>
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-sand/60 px-2 py-0.5 text-[10px] font-medium text-espresso">
-                  {row.status === "completed" || row.status === "verified" ? (
-                    <CheckCircle2 className="h-3 w-3" />
-                  ) : row.status === "missed" || row.status === "skipped" || row.status === "failed" ? (
-                    <XCircle className="h-3 w-3" />
-                  ) : row.status === "pending-verification" || row.status === "pending_verification" ? (
-                    <CalendarClock className="h-3 w-3" />
-                  ) : (
-                    <Clock3 className="h-3 w-3" />
-                  )}
-                  {row.status}
-                </span>
+                {schedule.cadenceLabel ? (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-sand/60 px-2 py-0.5 text-[10px] font-medium text-espresso">
+                      <Calendar className="h-2.5 w-2.5" />
+                      {schedule.cadenceLabel}
+                    </span>
+                  </div>
+                ) : null}
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </motion.div>
