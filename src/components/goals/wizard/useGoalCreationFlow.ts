@@ -12,7 +12,11 @@ import { useUser } from "@/contexts/UserContext";
 import { createGoalPlanViaBoundary, evaluateGoalPlanViaBoundary, getStrategicQuestionsViaBoundary } from "@/lib/api/goals";
 import { validateArchetypeProfile } from "@/lib/goals/archetype-validators";
 import type { DuotrakGoalPlan, GoalPlanResponse, QuestionsResponse, StrategicQuestion } from "@/schemas/goal";
-import { formSchema, buildStepList, steps, type GoalCreationFormValues } from "@/components/goals/wizard/types";
+import type { GoalSupportSystemSelection, SupportSystemRecommendation } from "../../../../packages/contracts/src/supportSystems";
+import {
+  recommendSupportSystems,
+} from "../../../../packages/domain/src/goalSystems";
+import { buildStepList, formSchema, steps, type GoalCreationFormValues } from "@/components/goals/wizard/types";
 
 const stepFields: (keyof GoalCreationFormValues)[][] = [
   ["goalType", "goalName"],
@@ -22,7 +26,24 @@ const stepFields: (keyof GoalCreationFormValues)[][] = [
   ["targetDeadline"],
   ["preferredCheckInStyle"],
   ["accountabilityType", "timeWindow"],
+  [],
 ];
+
+function computeSupportSystemRecommendations(input: {
+  goalName: string;
+  goalArchetype?: string | null;
+  accountabilityType?: string | null;
+  hasPartner?: boolean;
+  templateTitle?: string | null;
+}): SupportSystemRecommendation[] {
+  return recommendSupportSystems({
+    goalText: input.goalName,
+    goalArchetype: input.goalArchetype,
+    accountabilityType: input.accountabilityType,
+    hasPartner: input.hasPartner,
+    templateTitle: input.templateTitle,
+  });
+}
 
 export function useGoalCreationFlow() {
   const [currentStep, setCurrentStep] = useState(0);
@@ -37,13 +58,13 @@ export function useGoalCreationFlow() {
   const [suggestionGoalTypeFilter, setSuggestionGoalTypeFilter] = useState<"all" | "habit" | "target-date" | "milestone">("all");
   const [suggestionProofFilter, setSuggestionProofFilter] = useState<"all" | "photo" | "voice" | "time-window" | "hybrid">("all");
   const [selectedTemplate, setSelectedTemplate] = useState<any | null>(null);
+  const [supportSystemRecommendations, setSupportSystemRecommendations] = useState<SupportSystemRecommendation[]>([]);
+  const [selectedSupportSystem, setSelectedSupportSystem] = useState<GoalSupportSystemSelection | null>(null);
   const [planningMode, setPlanningMode] = useState<"manual" | "ai">("ai");
   const [templateAiShortcutActive, setTemplateAiShortcutActive] = useState(false);
   const questionsTargetStepRef = useRef<number | null>(null);
   const [hasAttemptedAutoSeed, setHasAttemptedAutoSeed] = useState(false);
   const [isCreatingGoal, setIsCreatingGoal] = useState(false);
-
-  // Shared goal state
   const [isSharedGoal, setIsSharedGoal] = useState(false);
   const [sharedGoalMode, setSharedGoalMode] = useState<"independent" | "together" | undefined>(undefined);
 
@@ -63,11 +84,12 @@ export function useGoalCreationFlow() {
       accountabilityType: "visual_proof",
       timeWindow: "",
       targetDeadline: "",
+      preferredCheckInStyle: "quick_text",
+      tasks: [],
       isSharedGoal: false,
       sharedGoalMode: undefined,
       planningMode: "ai",
-      preferredCheckInStyle: "quick_text",
-      tasks: [],
+      selectedSupportSystems: [],
     },
   });
 
@@ -84,11 +106,7 @@ export function useGoalCreationFlow() {
   const createGoalPlanAction = useAction(api.goalCreation.createGoalPlan);
   const evaluateGoalPlanAction = useAction(api.goalCreation.evaluateGoalPlan);
 
-  // Dynamic step list based on mode
-  const dynamicSteps = useMemo(
-    () => buildStepList(planningMode, isSharedGoal),
-    [planningMode, isSharedGoal]
-  );
+  const dynamicSteps = useMemo(() => buildStepList(planningMode, isSharedGoal), [planningMode, isSharedGoal]);
 
   const detectedTimezone = useMemo(() => {
     if (typeof window === "undefined") return userDetails?.timezone || "UTC";
@@ -149,7 +167,7 @@ export function useGoalCreationFlow() {
       setUserProfileSummary(payload.user_profile_summary ?? payload.userProfileSummary ?? null);
       setStrategicQuestions(payload.strategic_questions ?? payload.strategicQuestions ?? null);
       const targetStep = questionsTargetStepRef.current;
-      setCurrentStep((prev) => (targetStep !== null ? targetStep : prev + 1));
+      setCurrentStep(targetStep !== null ? targetStep : 7);
       questionsTargetStepRef.current = null;
     },
     onError: (error) => {
@@ -171,11 +189,22 @@ export function useGoalCreationFlow() {
       ),
     onSuccess: (data: GoalPlanResponse) => {
       const payload = data as unknown as Record<string, any>;
-      setFinalGoalPlan(payload.goal_plan ?? payload.goalPlan ?? null);
-      setCurrentStep((prev) => prev + 1);
+      const plan = (payload.goal_plan ?? payload.goalPlan ?? null) as DuotrakGoalPlan | null;
+      setFinalGoalPlan(plan);
+      const recommendations =
+        plan?.support_system_recommendations ??
+        computeSupportSystemRecommendations({
+          goalName: plan?.title || form.getValues("goalName"),
+          goalArchetype: selectedTemplate?.archetype || null,
+          accountabilityType: form.getValues("accountabilityType"),
+          hasPartner: !!userDetails?.partner_id,
+          templateTitle: selectedTemplate?.title,
+        });
+      setSupportSystemRecommendations(recommendations);
+      setCurrentStep(8);
 
-      if (process.env.NODE_ENV === "development") {
-        evaluatePlanMutation.mutate(data.goal_plan);
+      if (plan && process.env.NODE_ENV === "development") {
+        evaluatePlanMutation.mutate(plan);
       }
     },
     onError: (error) => {
@@ -213,7 +242,7 @@ export function useGoalCreationFlow() {
         });
       })
       .catch(() => {
-        // Keep silent here; manual button remains available.
+        // Ignore auto-seed failure.
       });
   }, [dbTemplates, hasAttemptedAutoSeed, seedGoalTemplates, templatesLoading, toast]);
 
@@ -298,6 +327,7 @@ export function useGoalCreationFlow() {
         check_in_schedule: "daily",
         shared_celebrations: "weekly milestones",
       },
+      support_system_recommendations: supportSystemRecommendations,
     } as DuotrakGoalPlan;
   };
 
@@ -314,9 +344,11 @@ export function useGoalCreationFlow() {
       });
       return;
     }
+
     const values = form.getValues();
     const parsedEndDate = values.goalType === "target-date" && values.targetDeadline ? Date.parse(values.targetDeadline) : NaN;
     const endDate = Number.isFinite(parsedEndDate) ? parsedEndDate : undefined;
+
     const templateTasks = (selectedTemplate.tasks || []).map((task: any) => ({
       name: task.name,
       description: task.description,
@@ -337,6 +369,7 @@ export function useGoalCreationFlow() {
       auto_approval_timeout_hours: task.auto_approval_timeout_hours ?? 24,
       auto_approval_min_confidence: task.auto_approval_min_confidence ?? 0.85,
     }));
+
     const parsedProfileDefaults = (() => {
       try {
         return selectedTemplate.profile_defaults_json ? JSON.parse(selectedTemplate.profile_defaults_json) : {};
@@ -344,6 +377,7 @@ export function useGoalCreationFlow() {
         return {};
       }
     })();
+
     const selectedArchetype = selectedTemplate.archetype || "general";
     const profileValidation = validateArchetypeProfile(selectedArchetype, parsedProfileDefaults);
     const safeArchetype = profileValidation.ok ? selectedArchetype : "general";
@@ -446,8 +480,7 @@ export function useGoalCreationFlow() {
       return;
     }
 
-    const aiTuneFields: (keyof GoalCreationFormValues)[] = ["goalName"];
-    const isValid = await form.trigger(aiTuneFields);
+    const isValid = await form.trigger(["goalName"]);
     if (!isValid) return;
 
     const values = form.getValues();
@@ -473,12 +506,11 @@ export function useGoalCreationFlow() {
         partner_name: partnerDisplayName || null,
         target_deadline: values.targetDeadline || null,
         preferred_check_in_style: values.preferredCheckInStyle,
-        // Shared goal fields
         is_shared_goal: isSharedGoal,
         shared_goal_mode: sharedGoalMode,
-        partner_timezone: userDetails?.partner_timezone,
-        // Template enhancement mode
+        partner_timezone: (userDetails as any)?.partner_timezone,
         template_enhancement_mode: !!selectedTemplate,
+        selected_support_systems: selectedSupportSystem ? [selectedSupportSystem] : [],
       },
     });
   };
@@ -486,11 +518,12 @@ export function useGoalCreationFlow() {
   const handleNext = async () => {
     if (currentStep === 0) return;
 
-    if (currentStep === 7) {
+    if (planningMode === "ai" && currentStep === 7) {
       if (!userDetails) {
         toast({ title: "User not found. Please log in again.", variant: "destructive" });
         return;
       }
+
       const allQuestionsAnswered = Boolean(
         strategicQuestions?.length &&
         strategicQuestions.every((question: any) => {
@@ -500,16 +533,17 @@ export function useGoalCreationFlow() {
         }),
       );
 
-      if (sessionId && allQuestionsAnswered) {
-        getPlanMutation.mutate({ user_id: userDetails.id, session_id: sessionId, answers: userAnswers });
-      } else {
+      if (!sessionId || !allQuestionsAnswered) {
         toast({ title: "Please answer all questions.", variant: "destructive" });
+        return;
       }
+
+      getPlanMutation.mutate({ user_id: userDetails.id, session_id: sessionId, answers: userAnswers });
       return;
     }
 
-    const fieldsToValidate = stepFields[currentStep];
-    const isValid = await form.trigger(fieldsToValidate);
+    const fieldsToValidate = stepFields[currentStep] ?? [];
+    const isValid = fieldsToValidate.length ? await form.trigger(fieldsToValidate) : true;
     if (!isValid) return;
 
     if (currentStep === 6) {
@@ -517,6 +551,7 @@ export function useGoalCreationFlow() {
         toast({ title: "User not found. Please log in again.", variant: "destructive" });
         return;
       }
+
       const values = form.getValues();
       if (planningMode === "ai") {
         setTemplateAiShortcutActive(false);
@@ -540,13 +575,26 @@ export function useGoalCreationFlow() {
             partner_name: partnerDisplayName || null,
             target_deadline: values.targetDeadline || null,
             preferred_check_in_style: values.preferredCheckInStyle,
+            selected_support_systems: selectedSupportSystem ? [selectedSupportSystem] : [],
           },
         });
       } else {
-        setTemplateAiShortcutActive(false);
-        setFinalGoalPlan(buildManualPlanFromForm(values));
-        setCurrentStep(8);
+        const recommendations = computeSupportSystemRecommendations({
+          goalName: values.goalName,
+          goalArchetype: selectedTemplate?.archetype || null,
+          accountabilityType: values.accountabilityType,
+          hasPartner: !!userDetails?.partner_id,
+          templateTitle: selectedTemplate?.title,
+        });
+        setSupportSystemRecommendations(recommendations);
+        setCurrentStep(7);
       }
+      return;
+    }
+
+    if (planningMode === "manual" && currentStep === 7) {
+      setFinalGoalPlan(buildManualPlanFromForm(form.getValues()));
+      setCurrentStep(8);
       return;
     }
 
@@ -560,7 +608,7 @@ export function useGoalCreationFlow() {
     .map((reason: string) => reason.trim())
     .filter((reason: string) => reason.length > 0);
 
-  const onSubmit = (values: GoalCreationFormValues) => {
+  const onSubmit = async (values: GoalCreationFormValues) => {
     const effectivePlan = finalGoalPlan ?? buildManualPlanFromForm(values);
     const { motivation, availability, timeCommitment, accountabilityType, timeWindow, goalType, targetDeadline } = values;
     const parsedEndDate = goalType === "target-date" && targetDeadline ? Date.parse(targetDeadline) : NaN;
@@ -584,6 +632,7 @@ export function useGoalCreationFlow() {
         return {};
       }
     })();
+
     const selectedArchetype = selectedTemplate?.archetype || "general";
     const profileValidation = validateArchetypeProfile(selectedArchetype, profileDefaults);
     if (!profileValidation.ok) {
@@ -614,6 +663,27 @@ export function useGoalCreationFlow() {
       availability,
       time_commitment: timeCommitment,
       accountability_type: accountabilityType,
+      planning_mode: planningMode,
+      ai_plan_json: planningMode === "ai" ? JSON.stringify({
+        milestones: (effectivePlan.milestones || []).map((milestone: any) => ({
+          name: milestone.title,
+          description: milestone.description,
+          target_week: 1,
+          progress_weight: 100,
+          task_count: milestone.tasks?.length || 0,
+        })),
+        generated_at: new Date().toISOString(),
+      }) : undefined,
+      support_systems:
+        !isSharedGoal && selectedSupportSystem
+          ? [{
+              system_type: selectedSupportSystem.system_type,
+              mode: selectedSupportSystem.mode,
+              config_json: JSON.stringify(selectedSupportSystem.config),
+              source: selectedSupportSystem.source,
+              source_reason: selectedSupportSystem.source_reason,
+            }]
+          : undefined,
       tasks: (effectivePlan.milestones || []).flatMap((milestone: any) =>
         (milestone.tasks || []).map((task: any) => ({
           name: task.description,
@@ -641,73 +711,59 @@ export function useGoalCreationFlow() {
               ? (task.partner_required ?? task.partnerRequired)
               : true,
           auto_approval_policy: task.auto_approval_policy || "time_window_only",
-          auto_approval_timeout_hours:
-            typeof (task.auto_approval_timeout_hours ?? task.autoApprovalTimeoutHours) === "number"
-              ? (task.auto_approval_timeout_hours ?? task.autoApprovalTimeoutHours)
-              : 24,
-          auto_approval_min_confidence:
-            typeof (task.auto_approval_min_confidence ?? task.autoApprovalMinConfidence) === "number"
-              ? (task.auto_approval_min_confidence ?? task.autoApprovalMinConfidence)
-              : 0.85,
+          auto_approval_timeout_hours: task.auto_approval_timeout_hours ?? 24,
+          auto_approval_min_confidence: task.auto_approval_min_confidence ?? 0.85,
+          is_template_task: true,
+          cadence_type: task.cadence?.type ?? undefined,
+          cadence_days: task.cadence?.days_of_week ?? undefined,
+          cadence_duration_weeks: task.cadence?.duration_weeks ?? undefined,
+          difficulty_level: task.difficulty_level ?? undefined,
+          minimum_viable_action: task.minimum_viable_action ?? undefined,
         })),
       ),
     };
 
-    // Branch: shared goal vs personal goal
-    if (isSharedGoal && sharedGoalMode && userDetails?.partner_id && userDetails?.partnership_id) {
+    try {
       setIsCreatingGoal(true);
-      createSharedGoal({
-        name: goalToCreate.name,
-        description: goalToCreate.description,
-        motivation: goalToCreate.motivation,
-        category: goalToCreate.category,
-        is_habit: goalToCreate.is_habit,
-        goal_type: goalToCreate.goal_type,
-        end_date: goalToCreate.end_date,
-        goal_archetype: goalToCreate.goal_archetype as any,
-        goal_profile_json: goalToCreate.goal_profile_json,
-        availability: goalToCreate.availability,
-        time_commitment: goalToCreate.time_commitment,
-        accountability_type: goalToCreate.accountability_type,
-        planning_mode: planningMode,
-        ai_plan_json: finalGoalPlan ? JSON.stringify(finalGoalPlan) : undefined,
-        shared_goal_mode: sharedGoalMode,
-        partner_id: userDetails.partner_id,
-        partnership_id: userDetails.partnership_id,
-        tasks: goalToCreate.tasks.map((t: any) => ({
-          name: t.name,
-          description: t.description,
-          repeat_frequency: t.repeat_frequency,
-          time_window: t.time_window,
-          verification_mode: t.verification_mode,
-          time_window_start: t.time_window_start,
-          time_window_end: t.time_window_end,
-          time_window_duration_minutes: t.time_window_duration_minutes,
-          requires_partner_review: t.requires_partner_review,
-          is_template_task: true,
-        })),
-      })
-        .then(() => {
+      if (isSharedGoal) {
+        if (selectedSupportSystem) {
           toast({
-            title: "Shared Goal Created!",
-            description: `Your partner will be notified to accept the goal.`,
+            title: "Support systems stay personal in V1",
+            description: "The goal will be created without the budget system because shared-goal attachment is deferred.",
           });
-          router.push("/goals");
-        })
-        .catch((error: any) => {
-          const message = typeof error?.message === "string" ? error.message : "Could not create the shared goal.";
-          console.error("[GoalCreation] createSharedGoal failed", error);
-          toast({
-            title: "Error",
-            description: message,
-            variant: "destructive",
-          });
-        })
-        .finally(() => {
-          setIsCreatingGoal(false);
+        }
+
+        const goalId = await createSharedGoal({
+          ...goalToCreate,
+          partner_id: (userDetails as any)?.partner_id,
+          partnership_id: (userDetails as any)?.partnership_id,
+          shared_goal_mode: sharedGoalMode ?? "together",
+        } as any);
+        toast({
+          title: "Shared goal created",
+          description: "Your partner will see it in their dashboard.",
         });
-    } else {
-      createGoalMutation.mutate(goalToCreate);
+        router.push(`/goals/${goalId}`);
+      } else {
+        const goalId = await createGoalWithInstances(goalToCreate as any);
+        toast({
+          title: "Goal created",
+          description: selectedSupportSystem
+            ? "Your goal and budget system are live."
+            : "Your new goal is ready to start.",
+        });
+        router.push(`/goals/${goalId}`);
+      }
+    } catch (error: any) {
+      const message = typeof error?.message === "string" ? error.message : "Could not create the goal. Please try again.";
+      console.error("[GoalCreation] createWithInstances failed", error);
+      toast({
+        title: "Error",
+        description: message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreatingGoal(false);
     }
   };
 
@@ -754,12 +810,16 @@ export function useGoalCreationFlow() {
     getQuestionsMutation,
     getPlanMutation,
     isCreatingGoal,
-    // Shared goal
     isSharedGoal,
     setIsSharedGoal,
     sharedGoalMode,
     setSharedGoalMode,
-    // Dynamic steps
     dynamicSteps,
+    userHasPartner: Boolean((userDetails as any)?.partner_id),
+    supportSystemRecommendations,
+    selectedSupportSystem,
+    setSelectedSupportSystem,
+    budgetRecommendation:
+      supportSystemRecommendations.find((item) => item.system_type === "budget") ?? null,
   };
 }

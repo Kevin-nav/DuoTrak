@@ -1,6 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { recordUserActivity } from "./lib/streaks";
+import { createSupportSystemsForGoal } from "./goalSystems";
 
 function buildTaskStartWeeks(aiPlanJson: string | undefined, totalTasks: number): number[] {
   const startWeeks = Array.from({ length: totalTasks }, () => 1);
@@ -146,6 +147,21 @@ export const create = mutation({
     availability: v.optional(v.array(v.string())),
     time_commitment: v.optional(v.string()),
     accountability_type: v.optional(v.string()),
+    support_systems: v.optional(
+      v.array(
+        v.object({
+          system_type: v.literal("budget"),
+          mode: v.union(
+            v.literal("savings_assistant"),
+            v.literal("budget_tracker"),
+            v.literal("budget_accountability"),
+          ),
+          config_json: v.string(),
+          source: v.optional(v.union(v.literal("ai_recommended"), v.literal("manual_attach"))),
+          source_reason: v.optional(v.string()),
+        }),
+      ),
+    ),
     tasks: v.optional(
       v.array(
         v.object({
@@ -255,6 +271,20 @@ export const create = mutation({
       }
     }
 
+    if (args.support_systems?.length) {
+      await createSupportSystemsForGoal(ctx, {
+        goalId,
+        ownerUserId: user._id,
+        sourceSelections: args.support_systems.map((system) => ({
+          system_type: system.system_type,
+          mode: system.mode,
+          config: JSON.parse(system.config_json),
+          source: system.source,
+          source_reason: system.source_reason,
+        })),
+      });
+    }
+
     await recordUserActivity(ctx, user._id);
     return goalId;
   },
@@ -287,6 +317,21 @@ export const createWithInstances = mutation({
     planning_mode: v.optional(v.union(v.literal("ai"), v.literal("manual"))),
     ai_plan_json: v.optional(v.string()),
     cadence_json: v.optional(v.string()),
+    support_systems: v.optional(
+      v.array(
+        v.object({
+          system_type: v.literal("budget"),
+          mode: v.union(
+            v.literal("savings_assistant"),
+            v.literal("budget_tracker"),
+            v.literal("budget_accountability"),
+          ),
+          config_json: v.string(),
+          source: v.optional(v.union(v.literal("ai_recommended"), v.literal("manual_attach"))),
+          source_reason: v.optional(v.string()),
+        }),
+      ),
+    ),
     tasks: v.optional(
       v.array(
         v.object({
@@ -404,6 +449,20 @@ export const createWithInstances = mutation({
           });
         }
       }
+    }
+
+    if (args.support_systems?.length) {
+      await createSupportSystemsForGoal(ctx, {
+        goalId,
+        ownerUserId: user._id,
+        sourceSelections: args.support_systems.map((system) => ({
+          system_type: system.system_type,
+          mode: system.mode,
+          config: JSON.parse(system.config_json),
+          source: system.source,
+          source_reason: system.source_reason,
+        })),
+      });
     }
 
     await recordUserActivity(ctx, user._id);

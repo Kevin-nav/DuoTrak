@@ -13,6 +13,7 @@ import ThisWeekTab from "./ThisWeekTab";
 import AllTasksTab from "./AllTasksTab";
 import FullPlanTab from "./FullPlanTab";
 import GoalSettingsTab from "./GoalSettingsTab";
+import GoalSystemsTab from "./GoalSystemsTab";
 import CelebrationOverlay from "./CelebrationOverlay";
 import { useGoalDetailState } from "./useGoalDetailState";
 import { GoalDetailViewProps } from "./types";
@@ -114,6 +115,8 @@ export default function GoalDetailView({ goal }: GoalDetailViewProps) {
             onToggleMilestone={toggleMilestone}
           />
         ) : null}
+
+        {activeTab === "systems" ? <GoalSystemsTab goal={goal} /> : null}
 
         {activeTab === "settings" ? (
           <GoalSettingsTab

@@ -1,6 +1,6 @@
 "use client";
 
-import DOMPurify from "isomorphic-dompurify";
+import createDOMPurify from "dompurify";
 import { cn } from "@/lib/utils";
 
 type JournalRichTextVariant = "full" | "preview";
@@ -16,11 +16,24 @@ const SANITIZE_CONFIG = {
   ALLOWED_ATTR: ["type", "checked"],
 };
 
-let sanitizerHooksRegistered = false;
+let browserSanitizer: ReturnType<typeof createDOMPurify> | null = null;
 
-const ensureSanitizerHooks = () => {
-  if (sanitizerHooksRegistered) return;
-  DOMPurify.addHook("afterSanitizeAttributes", (node: unknown) => {
+const stripHtmlForServerRender = (html: string) => {
+  return html
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
+const getBrowserSanitizer = () => {
+  if (typeof window === "undefined") return null;
+  if (browserSanitizer) return browserSanitizer;
+
+  const sanitizer = createDOMPurify(window);
+  sanitizer.addHook("afterSanitizeAttributes", (node: unknown) => {
     if (!(node instanceof Element) || node.nodeName?.toUpperCase() !== "INPUT") return;
     const input = node as HTMLInputElement;
     input.setAttribute("type", "checkbox");
@@ -28,13 +41,19 @@ const ensureSanitizerHooks = () => {
       input.removeAttribute("checked");
     }
   });
-  sanitizerHooksRegistered = true;
+
+  browserSanitizer = sanitizer;
+  return browserSanitizer;
 };
 
 export const sanitizeJournalRichText = (html: string) => {
   if (!html) return "";
-  ensureSanitizerHooks();
-  return DOMPurify.sanitize(html, SANITIZE_CONFIG);
+  const sanitizer = getBrowserSanitizer();
+  if (!sanitizer) {
+    return stripHtmlForServerRender(html);
+  }
+
+  return sanitizer.sanitize(html, SANITIZE_CONFIG);
 };
 
 const VARIANT_CLASSNAME: Record<JournalRichTextVariant, string> = {

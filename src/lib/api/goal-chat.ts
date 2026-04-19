@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import type { SupportSystemRecommendation } from "../../../packages/contracts/src/supportSystems";
 
 export type GoalChatTask = {
   name: string;
@@ -76,6 +77,7 @@ export type GeneratedPlan = {
   accountability_type: string;
   deadline: string | null;
   milestones: PlanMilestone[];
+  support_system_recommendations?: SupportSystemRecommendation[];
 };
 
 export type GeneratePlanResponse = {

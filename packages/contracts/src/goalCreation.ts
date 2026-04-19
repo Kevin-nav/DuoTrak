@@ -1,4 +1,12 @@
 import { z } from "zod";
+import {
+  BudgetCategorySchema,
+  BudgetSystemConfigSchema,
+  BudgetSystemModeSchema,
+  GoalSupportSystemSelectionSchema,
+  SupportSystemRecommendationSchema,
+  SupportSystemTypeSchema,
+} from "./supportSystems";
 
 export {
   DuotrakTaskSchema,
@@ -14,6 +22,19 @@ export {
   TargetDateConfigSchema,
 } from "./goalPlan";
 
+export {
+  BudgetCategorySchema,
+  BudgetSystemConfigSchema,
+  BudgetSystemModeSchema,
+  BudgetReviewFrequencySchema,
+  GoalSupportSourceSchema,
+  GoalSupportSystemSelectionSchema,
+  GoalSupportSystemStatusSchema,
+  PartnerVisibilitySchema,
+  SupportSystemRecommendationSchema,
+  SupportSystemTypeSchema,
+} from "./supportSystems";
+
 export type {
   DuotrakTask,
   DuotrakMilestone,
@@ -27,6 +48,19 @@ export type {
   MilestoneConfig,
   TargetDateConfig,
 } from "./goalPlan";
+
+export type {
+  BudgetCategory,
+  BudgetReviewFrequency,
+  BudgetSystemConfig,
+  BudgetSystemMode,
+  GoalSupportSource,
+  GoalSupportSystemSelection,
+  GoalSupportSystemStatus,
+  PartnerVisibility,
+  SupportSystemRecommendation,
+  SupportSystemType,
+} from "./supportSystems";
 
 export const GoalWizardDataSchema = z.object({
   goal_description: z.string(),
@@ -53,14 +87,12 @@ export const GoalWizardDataSchema = z.object({
   partner_name: z.string().nullable().optional(),
   target_deadline: z.string().nullable().optional(),
   preferred_check_in_style: z.enum(["quick_text", "photo_recap", "voice_note"]).optional(),
-
-  // ── Shared Goal Intent ──
   is_shared_goal: z.boolean().optional(),
   shared_goal_mode: z.enum(["independent", "together"]).optional(),
   partner_timezone: z.string().optional(),
-
-  // ── Template Enhancement Mode ──
   template_enhancement_mode: z.boolean().optional(),
+  selected_support_systems: z.array(GoalSupportSystemSelectionSchema).optional(),
+  support_system_recommendations: z.array(SupportSystemRecommendationSchema).optional(),
 });
 
 export const GoalWizardRequestSchema = z.object({

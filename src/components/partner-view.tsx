@@ -105,6 +105,7 @@ export default function PartnerView() {
         activities: ActivityItem[];
       }
     | undefined;
+  const partnerBudgetCards = useQuery((api as any).goalSystems.listPartnerBudgetCards, userDetails?.partner_id ? {} : "skip") as any[] | undefined;
   const partnerConversation = useQuery(
     api.chat.getConversationByPartnerId,
     userDetails?.partner_id ? { partner_id: userDetails.partner_id } : "skip"
@@ -341,6 +342,47 @@ export default function PartnerView() {
                 </div>
                 <p className="mt-2 text-sm text-landing-espresso-light">{completionSummary.percent}% tasks completed today</p>
               </article>
+
+              {partnerBudgetCards?.map((card) => (
+                <article key={card.system_id} className="rounded-2xl border border-landing-clay bg-white/95 p-4 shadow-sm">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-landing-espresso-light">Budget accountability</p>
+                      <h3 className="mt-1 text-base font-bold text-landing-espresso">{card.goal_name}</h3>
+                    </div>
+                    <span className="rounded-full bg-landing-sand px-2.5 py-1 text-xs font-semibold text-landing-espresso-light">
+                      {card.review_frequency}
+                    </span>
+                  </div>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-xl border border-landing-clay bg-landing-cream p-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-landing-espresso-light">Remaining</p>
+                      <p className="mt-1 text-sm font-semibold text-landing-espresso">
+                        {typeof card.latest_summary?.remaining_spendable_cents === "number"
+                          ? `${(card.latest_summary.remaining_spendable_cents / 100).toFixed(0)}`
+                          : "Private"}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-landing-clay bg-landing-cream p-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-landing-espresso-light">Savings transfers</p>
+                      <p className="mt-1 text-sm font-semibold text-landing-espresso">
+                        {typeof card.latest_summary?.total_savings_transfers_cents === "number"
+                          ? `${(card.latest_summary.total_savings_transfers_cents / 100).toFixed(0)}`
+                          : "Private"}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-landing-clay bg-landing-cream p-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-landing-espresso-light">Review status</p>
+                      <p className="mt-1 text-sm font-semibold text-landing-espresso">{card.latest_summary?.review_status || "pending"}</p>
+                    </div>
+                  </div>
+                  {card.latest_summary?.review_comment ? (
+                    <p className="mt-3 rounded-xl border border-landing-clay bg-landing-cream p-3 text-sm text-landing-espresso-light">
+                      {card.latest_summary.review_comment}
+                    </p>
+                  ) : null}
+                </article>
+              ))}
 
               {tasks.length === 0 ? (
                 <article className="rounded-2xl border border-landing-clay bg-white p-4 text-sm text-landing-espresso-light shadow-sm">

@@ -11,6 +11,7 @@ from app.services.goal_chat.conversation_manager import ConversationManager
 from app.services.goal_chat.plan_validator import PlanValidator
 from app.services.goal_chat.profile_engine import ProfileEngine
 from app.services.goal_chat.slot_tracker import SlotTracker
+from app.services.support_system_recommendations import derive_support_system_recommendations
 from redis.exceptions import RedisError
 
 logger = logging.getLogger(__name__)
@@ -271,6 +272,18 @@ class GoalChatSessionService:
         history = session.get("history", [])
 
         plan = await _generate(slots=slots, conversation_history=history)
+        plan["support_system_recommendations"] = derive_support_system_recommendations(
+            goal_text=str(
+                slots.get("success_definition")
+                or plan.get("title")
+                or plan.get("description")
+                or ""
+            ),
+            goal_archetype=str(slots.get("intent") or "") or None,
+            accountability_type=str(slots.get("accountability_type") or plan.get("accountability_type") or ""),
+            has_partner=bool(slots.get("review_cycle")),
+            selected_template_title=None,
+        )
 
         # Cache generated plan in session
         async with self._lock:

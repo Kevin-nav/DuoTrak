@@ -1,12 +1,13 @@
 "use client";
 
 import { motion, AnimatePresence, Variants } from "framer-motion";
-import { Check, X, Eye, Camera, AlertTriangle } from "lucide-react";
+import { Check, X, Eye, Camera, AlertTriangle, PiggyBank } from "lucide-react";
 import { useState } from "react";
 import MouseGlowEffect from "./mouse-glow-effect";
 
-interface VerificationItem {
+export interface VerificationItem {
   id: string;
+  kind?: "task_verification" | "budget_review";
   taskName: string;
   partnerName: string;
   partnerInitials: string;
@@ -16,6 +17,7 @@ interface VerificationItem {
   goalName: string;
   goalType: "personal" | "shared";
   proofType?: string;
+  detailText?: string;
 }
 
 interface VerificationQueueProps {
@@ -72,7 +74,8 @@ export default function VerificationQueue({
   };
 
   const handleRejectSubmit = async () => {
-    if (!selectedItem || !rejectReason.trim()) return;
+    if (!selectedItem) return;
+    if (selectedItem.kind !== "budget_review" && !rejectReason.trim()) return;
     setIsSubmitting(true);
     try {
       await Promise.resolve(onReject(selectedItem.id, rejectReason.trim()));
@@ -110,17 +113,13 @@ export default function VerificationQueue({
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="rounded-xl border border-cool-gray bg-white p-4 text-center shadow-sm dark:bg-gray-800 dark:border-gray-700 sm:p-6"
+        className="rounded-xl border border-cool-gray bg-white p-4 text-center shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-6"
       >
-        <motion.div
-          animate={{ y: [0, -5, 0] }}
-          transition={{ duration: 2, repeat: Number.POSITIVE_INFINITY }}
-          className="mb-4"
-        >
+        <motion.div animate={{ y: [0, -5, 0] }} transition={{ duration: 2, repeat: Number.POSITIVE_INFINITY }} className="mb-4">
           <Eye className="mx-auto h-12 w-12 text-stone-gray dark:text-gray-400" />
         </motion.div>
         <h3 className="mb-2 text-lg font-semibold text-charcoal dark:text-gray-100">All caught up!</h3>
-        <p className="text-stone-gray dark:text-gray-300">No tasks waiting for your verification</p>
+        <p className="text-stone-gray dark:text-gray-300">No accountability items waiting for your review.</p>
       </motion.div>
     );
   }
@@ -131,7 +130,7 @@ export default function VerificationQueue({
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="rounded-xl border border-cool-gray bg-white p-4 shadow-sm dark:bg-gray-800 dark:border-gray-700 sm:p-6"
+        className="rounded-xl border border-cool-gray bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-6"
       >
         <motion.div variants={itemVariants} className="mb-4 flex items-start justify-between gap-2 sm:mb-6 sm:items-center">
           <div className="flex min-w-0 items-center space-x-2.5 sm:space-x-3">
@@ -139,9 +138,9 @@ export default function VerificationQueue({
               <AlertTriangle className="h-5 w-5 text-primary-blue sm:h-6 sm:w-6" />
             </motion.div>
             <div className="min-w-0">
-              <h2 className="text-lg font-bold text-charcoal dark:text-gray-100 sm:text-xl">Verification Queue</h2>
+              <h2 className="text-lg font-bold text-charcoal dark:text-gray-100 sm:text-xl">Accountability Queue</h2>
               <p className="text-xs text-stone-gray dark:text-gray-300 sm:text-sm">
-                {items.length} task{items.length !== 1 ? "s" : ""} waiting for your review
+                {items.length} item{items.length !== 1 ? "s" : ""} waiting for your review
               </p>
             </div>
           </div>
@@ -176,10 +175,22 @@ export default function VerificationQueue({
                       </p>
                     </div>
                     <div className="flex items-center space-x-1 text-xs">
-                      <Camera className="h-3 w-3 text-stone-gray dark:text-gray-400" />
-                      <span className="text-stone-gray dark:text-gray-400">{item.proofType || "Proof"}</span>
+                      {item.kind === "budget_review" ? (
+                        <PiggyBank className="h-3 w-3 text-stone-gray dark:text-gray-400" />
+                      ) : (
+                        <Camera className="h-3 w-3 text-stone-gray dark:text-gray-400" />
+                      )}
+                      <span className="text-stone-gray dark:text-gray-400">
+                        {item.kind === "budget_review" ? "Budget review" : item.proofType || "Proof"}
+                      </span>
                     </div>
                   </div>
+
+                  {item.detailText ? (
+                    <p className="mb-3 rounded-lg bg-gray-50 px-3 py-2 text-sm text-stone-gray dark:bg-gray-900/30 dark:text-gray-300">
+                      {item.detailText}
+                    </p>
+                  ) : null}
 
                   <div className="flex">
                     <motion.button
@@ -189,7 +200,7 @@ export default function VerificationQueue({
                       className="inline-flex items-center gap-2 rounded-lg border border-primary-blue bg-primary-blue/10 px-4 py-2 text-sm font-medium text-primary-blue transition-colors hover:bg-primary-blue hover:text-white"
                     >
                       <Eye className="h-4 w-4" />
-                      View proof
+                      {item.kind === "budget_review" ? "Review summary" : "View proof"}
                     </motion.button>
                   </div>
                 </div>
@@ -200,7 +211,7 @@ export default function VerificationQueue({
       </motion.div>
 
       <AnimatePresence>
-        {selectedItem && (
+        {selectedItem ? (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -213,11 +224,13 @@ export default function VerificationQueue({
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
               className="w-full max-w-2xl rounded-xl bg-white p-4 dark:bg-gray-800 sm:p-6"
-              onClick={(e) => e.stopPropagation()}
+              onClick={(event) => event.stopPropagation()}
             >
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-lg font-semibold text-charcoal dark:text-gray-100">Review proof</h3>
+                  <h3 className="text-lg font-semibold text-charcoal dark:text-gray-100">
+                    {selectedItem.kind === "budget_review" ? "Review summary" : "Review proof"}
+                  </h3>
                   <p className="text-sm text-stone-gray dark:text-gray-300">
                     {selectedItem.taskName} • {selectedItem.partnerName} • {selectedItem.submittedAt}
                   </p>
@@ -233,7 +246,11 @@ export default function VerificationQueue({
               </div>
 
               <div className="mb-4 rounded-lg border border-cool-gray bg-gray-50 p-3 dark:border-gray-600 dark:bg-gray-900/30">
-                {selectedItem.evidenceUrl ? (
+                {selectedItem.kind === "budget_review" ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-stone-gray dark:text-gray-300">{selectedItem.detailText || "Weekly summary snapshot ready for review."}</p>
+                  </div>
+                ) : selectedItem.evidenceUrl ? (
                   isImageProof(selectedItem) ? (
                     <img
                       src={selectedItem.evidenceUrl}
@@ -255,15 +272,19 @@ export default function VerificationQueue({
                     </a>
                   )
                 ) : (
-                  <p className="text-sm text-stone-gray dark:text-gray-300">No proof URL attached to this submission.</p>
+                  <p className="text-sm text-stone-gray dark:text-gray-300">No attachment was included with this item.</p>
                 )}
               </div>
 
-              <p className="mb-2 text-sm font-medium text-charcoal dark:text-gray-100">Rejection feedback (required only if rejecting)</p>
+              <p className="mb-2 text-sm font-medium text-charcoal dark:text-gray-100">Feedback</p>
               <textarea
-                placeholder="Explain what needs to be fixed before re-upload (for example: unclear image, wrong task, or not enough evidence)."
+                placeholder={
+                  selectedItem.kind === "budget_review"
+                    ? "Add a comment for approval or explain the follow-up you need."
+                    : "Explain what needs to be fixed before re-upload."
+                }
                 value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
+                onChange={(event) => setRejectReason(event.target.value)}
                 className="w-full resize-none rounded-lg border border-cool-gray bg-white p-3 text-sm text-charcoal focus:border-error-red focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
                 rows={3}
               />
@@ -283,20 +304,20 @@ export default function VerificationQueue({
                     disabled={isSubmitting}
                   >
                     <Check className="h-4 w-4" />
-                    Approve
+                    {selectedItem.kind === "budget_review" ? "Approve summary" : "Approve"}
                   </button>
                 </MouseGlowEffect>
                 <button
                   onClick={handleRejectSubmit}
-                  disabled={!rejectReason.trim() || isSubmitting}
+                  disabled={(selectedItem.kind !== "budget_review" && !rejectReason.trim()) || isSubmitting}
                   className="w-full rounded-lg bg-error-red px-4 py-2 text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-1"
                 >
-                  Reject with feedback
+                  {selectedItem.kind === "budget_review" ? "Flag with comment" : "Reject with feedback"}
                 </button>
               </div>
             </motion.div>
           </motion.div>
-        )}
+        ) : null}
       </AnimatePresence>
     </>
   );

@@ -531,6 +531,9 @@ export const sendEmailForNotification = internalAction({
       shared_streak_save_needed: "Save Streak",
       verification_requested: "Review Proof",
       verification_rejected: "Retry Task",
+      budget_review_requested: "Review Budget",
+      budget_review_flagged: "Open Budget System",
+      budget_review_approved: "Open Budget System",
     };
     const rendered = renderNotificationEmail({
       title: notification.title,
@@ -730,6 +733,21 @@ export const dispatchEvent: any = internalAction({
           sendEmail: true,
         };
         break;
+      case "budget_review_requested":
+        payload = {
+          type: "budget_review_requested",
+          category: "system",
+          title: "Budget Review Needed",
+          message: context.reviewPeriodKey
+            ? `${actorName} has a ${context.reviewPeriodKey} budget summary ready for review.`
+            : `${actorName} has a budget summary ready for review.`,
+          priority: "high",
+          actionable: true,
+          related_entity_type: "goal_support_review",
+          related_entity_id: context.reviewId || context.systemId || undefined,
+          sendEmail: true,
+        };
+        break;
       case "journal_entry_shared":
         payload = {
           type: "journal_entry_shared",
@@ -824,6 +842,34 @@ export const dispatchEvent: any = internalAction({
           actionable: true,
           related_entity_type: "task",
           related_entity_id: context.taskId || undefined,
+          sendEmail: true,
+        };
+        break;
+      case "budget_review_approved":
+        payload = {
+          type: "budget_review_approved",
+          category: "system",
+          title: "Budget Review Approved",
+          message: "Your partner approved the latest budget accountability summary.",
+          priority: "medium",
+          actionable: true,
+          related_entity_type: "goal_support_review",
+          related_entity_id: context.reviewId || context.systemId || undefined,
+          sendEmail: false,
+        };
+        break;
+      case "budget_review_flagged":
+        payload = {
+          type: "budget_review_flagged",
+          category: "system",
+          title: "Budget Review Flagged",
+          message: context.comment
+            ? `Follow-up requested: ${context.comment}`
+            : "Your partner flagged the latest budget accountability summary for follow-up.",
+          priority: "high",
+          actionable: true,
+          related_entity_type: "goal_support_review",
+          related_entity_id: context.reviewId || context.systemId || undefined,
           sendEmail: true,
         };
         break;

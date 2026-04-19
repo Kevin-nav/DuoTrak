@@ -1,5 +1,5 @@
 // src/schemas/goal.ts
-import { z } from 'zod';
+import { z } from "zod";
 import {
   GoalWizardRequestSchema,
   StrategicQuestionSchema,
@@ -14,6 +14,12 @@ import {
   HabitConfigSchema,
   MilestoneConfigSchema,
   TargetDateConfigSchema,
+  BudgetCategorySchema,
+  BudgetSystemConfigSchema,
+  BudgetSystemModeSchema,
+  GoalSupportSystemSelectionSchema,
+  SupportSystemRecommendationSchema,
+  SupportSystemTypeSchema,
   type GoalWizardRequest,
   type StrategicQuestion,
   type QuestionsResponse,
@@ -27,6 +33,12 @@ import {
   type HabitConfig,
   type MilestoneConfig,
   type TargetDateConfig,
+  type BudgetCategory,
+  type BudgetSystemConfig,
+  type BudgetSystemMode,
+  type GoalSupportSystemSelection,
+  type SupportSystemRecommendation,
+  type SupportSystemType,
 } from "../../packages/contracts/src/goalCreation";
 
 export {
@@ -43,6 +55,12 @@ export {
   HabitConfigSchema,
   MilestoneConfigSchema,
   TargetDateConfigSchema,
+  BudgetCategorySchema,
+  BudgetSystemConfigSchema,
+  BudgetSystemModeSchema,
+  GoalSupportSystemSelectionSchema,
+  SupportSystemRecommendationSchema,
+  SupportSystemTypeSchema,
 };
 
 export type {
@@ -59,6 +77,12 @@ export type {
   HabitConfig,
   MilestoneConfig,
   TargetDateConfig,
+  BudgetCategory,
+  BudgetSystemConfig,
+  BudgetSystemMode,
+  GoalSupportSystemSelection,
+  SupportSystemRecommendation,
+  SupportSystemType,
 };
 
 export const TaskSchema = z.object({
@@ -98,7 +122,6 @@ export const GoalReadSchema = GoalBaseSchema.extend({
   templateSourceTitle: z.string().optional(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
-  // Computed fields from backend
   total: z.number().int(),
   progress: z.number().int(),
   status: z.string(),
@@ -129,8 +152,6 @@ export const GoalCreateSchema = GoalBaseSchema.extend({
   })),
 });
 
-// For updates, we allow a subset of the base fields.
-// Note: We are not allowing tasks to be updated via this endpoint for now.
 export const GoalUpdateSchema = z.object({
   name: z.string().optional(),
   description: z.string().optional(),
@@ -154,8 +175,6 @@ export type GoalRead = z.infer<typeof GoalReadSchema>;
 export type GoalCreate = z.infer<typeof GoalCreateSchema>;
 export type GoalUpdate = z.infer<typeof GoalUpdateSchema>;
 
-
-// --- AI Goal Suggestion Schemas ---
 export const GoalSuggestionRequestSchema = z.object({
   goalType: z.enum(["personal", "shared"]),
   goalName: z.string(),

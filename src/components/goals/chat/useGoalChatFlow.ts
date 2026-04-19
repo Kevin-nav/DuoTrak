@@ -16,6 +16,8 @@ import {
   type GeneratedPlan,
   type GoalChatProfileState,
 } from "@/lib/api/goal-chat";
+import type { GoalSupportSystemSelection } from "@/schemas/goal";
+import { inferSupportSystemRecommendations } from "@/lib/goals/supportSystems";
 
 type ChatMessage = { id: string; role: "assistant" | "user"; text: string };
 
@@ -100,6 +102,7 @@ export function useGoalChatFlow() {
   const [generatedPlan, setGeneratedPlan] = useState<GeneratedPlan | null>(null);
   const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [selectedSupportSystems, setSelectedSupportSystems] = useState<GoalSupportSystemSelection[]>([]);
   const abortRef = useRef<AbortController | null>(null);
 
   const { userDetails } = useUser();
@@ -197,7 +200,15 @@ export function useGoalChatFlow() {
       setIsGeneratingPlan(true);
       setScreen("plan");
       const data = await generateGoalPlan(sessionId);
-      setGeneratedPlan(data.plan);
+      const support_system_recommendations =
+        data.plan.support_system_recommendations?.length
+          ? data.plan.support_system_recommendations
+          : inferSupportSystemRecommendations({
+              goalText: `${data.plan.title} ${data.plan.description}`,
+              accountabilityType: data.plan.accountability_type,
+              hasPartner: Boolean(userDetails?.partner_id),
+            });
+      setGeneratedPlan({ ...data.plan, support_system_recommendations });
     } catch (error) {
       toast({ title: "Could not generate plan", description: String(error), variant: "destructive" });
       setScreen("chat");
@@ -227,7 +238,16 @@ export function useGoalChatFlow() {
 
       if (generatedPlan) {
         // Use the AI-generated plan directly
-        const goalId = await createGoal(toGoalPayload(generatedPlan) as any);
+        const goalId = await createGoal({
+          ...toGoalPayload(generatedPlan),
+          support_systems: selectedSupportSystems.map((system) => ({
+            system_type: system.system_type,
+            mode: system.mode,
+            config_json: JSON.stringify(system.config),
+            source: system.source,
+            source_reason: system.source_reason,
+          })),
+        } as any);
         toast({ title: "Goal created", description: "Your new goal is live!" });
         router.push(`/goals/${goalId}`);
       } else if (summary) {
@@ -237,7 +257,16 @@ export function useGoalChatFlow() {
         if (!finalized.finalized || !finalized.goal_plan) {
           throw new Error((finalized.validation_errors || []).join(", ") || "Plan validation failed.");
         }
-        const goalId = await createGoal(toGoalPayload(finalized.goal_plan as any) as any);
+        const goalId = await createGoal({
+          ...toGoalPayload(finalized.goal_plan as any),
+          support_systems: selectedSupportSystems.map((system) => ({
+            system_type: system.system_type,
+            mode: system.mode,
+            config_json: JSON.stringify(system.config),
+            source: system.source,
+            source_reason: system.source_reason,
+          })),
+        } as any);
         toast({ title: "Goal created", description: "Your new goal is live!" });
         router.push(`/goals/${goalId}`);
       }
@@ -269,7 +298,10 @@ export function useGoalChatFlow() {
     updateSummaryField,
     updateSummaryTask,
     approveAndCreate,
+    selectedSupportSystems,
+    setSelectedSupportSystems,
     isCreating,
+    hasPartner: Boolean(userDetails?.partner_id),
     profile,
     profileAnswers,
     setProfileAnswers,

@@ -38,6 +38,10 @@ class GoalWizardData(BaseModel):
     template_enhancement_mode: Optional[bool] = Field(
         None, description="Whether AI should enhance a template rather than generate from scratch"
     )
+    selected_support_systems: Optional[List[Dict[str, Any]]] = Field(
+        None,
+        description="Optional support systems selected during goal creation",
+    )
 
 class GoalWizardRequest(BaseModel):
     user_id: str = Field(..., description="Unique user identifier")
@@ -113,6 +117,17 @@ class PartnerAccountability(BaseModel):
     check_in_schedule: str = Field(..., description="Check-in cadence")
     shared_celebrations: str = Field(..., description="How progress is celebrated")
 
+
+class SupportSystemRecommendation(BaseModel):
+    system_type: Literal["budget"] = Field(..., description="Recommended system type")
+    recommended_mode: Literal["savings_assistant", "budget_tracker", "budget_accountability"] = Field(
+        ...,
+        description="Recommended budget mode",
+    )
+    reason: str = Field(..., description="Why this system helps the goal")
+    confidence: float = Field(..., ge=0, le=1, description="Recommendation confidence")
+    requires_partner: bool = Field(..., description="Whether partner presence is required")
+
 class DuotrakGoalPlan(BaseModel):
     """Canonical goal plan contract shared with frontend."""
     goal_type: Optional[Literal["habit", "target-date", "milestone"]] = Field(
@@ -141,6 +156,10 @@ class DuotrakGoalPlan(BaseModel):
     # Template attribution
     template_source_title: Optional[str] = Field(None, description="Original template title if enhanced")
     template_enhanced: Optional[bool] = Field(None, description="Whether this plan was AI-enhanced from a template")
+    support_system_recommendations: Optional[List[SupportSystemRecommendation]] = Field(
+        None,
+        description="Optional goal-owned support system recommendations",
+    )
 
 class GoalPlanResponse(BaseModel):
     """Final goal plan response after processing answers."""

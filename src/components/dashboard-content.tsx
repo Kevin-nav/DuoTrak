@@ -127,10 +127,15 @@ export default function DashboardContent({
     (api as any).taskInstances.listPartnerPendingVerification,
     hasPartner ? { limit: 25 } : "skip"
   );
+  const pendingBudgetReviews = useConvexQuery(
+    (api as any).goalSystemReviews.listPartnerPending,
+    hasPartner ? { limit: 10 } : "skip"
+  );
   const markComplete = useConvexMutation(api.taskInstances.markComplete);
   const submitVerification = useConvexMutation(api.taskInstances.submitVerification);
   const reviewInstanceVerification = useConvexMutation((api as any).taskInstances.partnerReviewVerification);
   const reviewLegacyTaskVerification = useConvexMutation((api as any).tasks.partnerReviewVerificationByPartner);
+  const reviewBudgetSummary = useConvexMutation((api as any).goalSystemReviews.reviewBudgetSummary);
   const uploadVerificationAttachment = useConvexAction((api as any).taskInstances.uploadVerificationAttachment);
   const { data: journalPulse, isLoading: isJournalPulseLoading } = useDashboardJournalPulse();
 
@@ -268,13 +273,13 @@ export default function DashboardContent({
   }, [dashboardGoals, goalTodayStats]);
 
   const verificationQueueItems = useMemo(() => {
-    if (!partnerPendingVerificationInstances) return [];
-    return partnerPendingVerificationInstances.map((inst: any) => {
+    const taskItems = (partnerPendingVerificationInstances || []).map((inst: any) => {
       const resolvedPartnerName = inst.partner_display_name || partnerName || "Partner";
       const proofType = getProofTypeLabel(inst.task_verification_mode || undefined);
       const evidenceUrl = typeof inst.verification_evidence_url === "string" ? inst.verification_evidence_url : undefined;
       return {
         id: String(inst._id),
+        kind: "task_verification" as const,
         sourceType: inst.source_type === "task" ? "task" : "task_instance",
         taskName: inst.task_name || "Task",
         partnerName: resolvedPartnerName,
@@ -287,9 +292,41 @@ export default function DashboardContent({
         proofType,
       };
     });
-  }, [partnerPendingVerificationInstances, partnerName]);
 
-  const isPartnerQueueLoading = !!hasPartner && partnerPendingVerificationInstances === undefined;
+    const reviewItems = (pendingBudgetReviews || []).map((review: any) => {
+      const snapshot = review.snapshot || {};
+      const currency = snapshot.currency_code || "USD";
+      const formatBudgetAmount = (amountCents?: number) =>
+        typeof amountCents === "number"
+          ? new Intl.NumberFormat("en-US", {
+              style: "currency",
+              currency,
+              maximumFractionDigits: 0,
+            }).format(amountCents / 100)
+          : "Private";
+
+      return {
+        id: String(review.id),
+        kind: "budget_review" as const,
+        sourceType: "budget_review" as const,
+        taskName: "Weekly budget summary",
+        partnerName: partnerName || "Partner",
+        partnerInitials: getInitials(partnerName || "Partner"),
+        submittedAt: formatRelativeTime(review.updated_at),
+        goalName: review.goal_name || "Goal",
+        goalType: "personal" as const,
+        proofType: "Summary",
+        detailText:
+          snapshot.period_label
+            ? `${snapshot.period_label}: ${formatBudgetAmount(snapshot.remaining_spendable_cents)} remaining`
+            : review.review_period_key,
+      };
+    });
+
+    return [...taskItems, ...reviewItems];
+  }, [partnerPendingVerificationInstances, partnerName, pendingBudgetReviews]);
+
+  const isPartnerQueueLoading = !!hasPartner && (partnerPendingVerificationInstances === undefined || pendingBudgetReviews === undefined);
 
   const handleTaskComplete = async (taskId: string) => {
     try {
@@ -327,7 +364,9 @@ export default function DashboardContent({
 
     (async () => {
       try {
-        if (item.sourceType === "task") {
+        if (item.kind === "budget_review") {
+          await reviewBudgetSummary({ review_id: itemId as any, decision: "approved" });
+        } else if (item.sourceType === "task") {
           await reviewLegacyTaskVerification({
             id: itemId as any,
             decision: "approved",
@@ -338,9 +377,9 @@ export default function DashboardContent({
             decision: "approved",
           });
         }
-        toast.success("Task approved.");
+        toast.success(item.kind === "budget_review" ? "Summary approved." : "Task approved.");
       } catch (error: any) {
-        toast.error(error?.message || "Failed to approve task.");
+        toast.error(error?.message || "Failed to approve item.");
       }
     })();
   };
@@ -351,7 +390,9 @@ export default function DashboardContent({
 
     (async () => {
       try {
-        if (item.sourceType === "task") {
+        if (item.kind === "budget_review") {
+          await reviewBudgetSummary({ review_id: itemId as any, decision: "flagged", comment: reason });
+        } else if (item.sourceType === "task") {
           await reviewLegacyTaskVerification({
             id: itemId as any,
             decision: "rejected",
@@ -364,9 +405,9 @@ export default function DashboardContent({
             rejection_reason: reason,
           });
         }
-        toast.success("Task rejected. Feedback sent.");
+        toast.success(item.kind === "budget_review" ? "Summary flagged. Feedback sent." : "Task rejected. Feedback sent.");
       } catch (error: any) {
-        toast.error(error?.message || "Failed to reject task.");
+        toast.error(error?.message || "Failed to reject item.");
       }
     })();
   };
@@ -483,7 +524,7 @@ export default function DashboardContent({
         <motion.section variants={itemVariants}>
           {isPartnerQueueLoading ? (
             <div className="rounded-xl border border-cool-gray bg-white p-4 text-sm text-stone-gray shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 sm:p-6">
-              Loading verification queue...
+              Loading accountability queue...
             </div>
           ) : (
             <VerificationQueue items={verificationQueueItems} onVerify={handleVerify} onReject={handleReject} />

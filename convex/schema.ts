@@ -87,6 +87,62 @@ export default defineSchema({
     .index("by_user", ["user_id"])
     .index("by_shared_group", ["shared_goal_group_id"]),
 
+  goal_support_systems: defineTable({
+    goal_id: v.id("goals"),
+    owner_user_id: v.id("users"),
+    system_type: v.literal("budget"),
+    mode: v.union(
+      v.literal("savings_assistant"),
+      v.literal("budget_tracker"),
+      v.literal("budget_accountability"),
+    ),
+    status: v.union(v.literal("active"), v.literal("paused"), v.literal("archived")),
+    partner_visibility: v.union(v.literal("none"), v.literal("summary_only")),
+    review_frequency: v.union(v.literal("weekly"), v.literal("none")),
+    config_json: v.string(),
+    latest_summary_json: v.optional(v.string()),
+    source: v.union(v.literal("ai_recommended"), v.literal("manual_attach")),
+    source_reason: v.optional(v.string()),
+    created_at: v.number(),
+    updated_at: v.number(),
+  })
+    .index("by_goal", ["goal_id"])
+    .index("by_goal_status", ["goal_id", "status"])
+    .index("by_goal_system_type", ["goal_id", "system_type"])
+    .index("by_owner_status", ["owner_user_id", "status"])
+    .index("by_owner_type", ["owner_user_id", "system_type"]),
+
+  budget_entries: defineTable({
+    system_id: v.id("goal_support_systems"),
+    entry_kind: v.union(v.literal("income"), v.literal("expense"), v.literal("savings_transfer")),
+    amount_cents: v.number(),
+    currency_code: v.string(),
+    category_key: v.optional(v.string()),
+    merchant: v.optional(v.string()),
+    note: v.optional(v.string()),
+    entry_date: v.string(),
+    created_by: v.id("users"),
+    created_at: v.number(),
+    updated_at: v.number(),
+  })
+    .index("by_system_date", ["system_id", "entry_date"])
+    .index("by_system_kind_date", ["system_id", "entry_kind", "entry_date"])
+    .index("by_system_updated", ["system_id", "updated_at"]),
+
+  goal_support_reviews: defineTable({
+    system_id: v.id("goal_support_systems"),
+    review_period_key: v.string(),
+    snapshot_json: v.string(),
+    status: v.union(v.literal("pending"), v.literal("approved"), v.literal("flagged")),
+    reviewer_user_id: v.id("users"),
+    comment: v.optional(v.string()),
+    created_at: v.number(),
+    updated_at: v.number(),
+  })
+    .index("by_system_period", ["system_id", "review_period_key"])
+    .index("by_system_status", ["system_id", "status"])
+    .index("by_reviewer_status", ["reviewer_user_id", "status"]),
+
   goal_templates: defineTable({
     slug: v.string(),
     title: v.string(),
@@ -270,10 +326,6 @@ export default defineSchema({
     .index("by_goal_created", ["goal_id", "created_at"])
     .index("by_user_created", ["user_id", "created_at"])
     .index("by_model_created", ["model", "created_at"]),
-
-  // ============================================
-  // JOURNAL + DUO WORKSPACE
-  // ============================================
   journal_spaces: defineTable({
     type: v.string(), // 'shared' | 'private'
     name: v.string(),

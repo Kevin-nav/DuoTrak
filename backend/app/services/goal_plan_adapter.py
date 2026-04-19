@@ -1,6 +1,7 @@
 from typing import Any, Dict, List
 
 from app.services.schedule_impact_service import apply_soft_cap_scaling, build_schedule_impact
+from app.services.support_system_recommendations import derive_support_system_recommendations
 
 
 def _normalize_partner_integration(value: Any) -> str:
@@ -63,7 +64,47 @@ def _normalize_milestone(milestone: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def _normalize_goal_plan(goal_plan: Dict[str, Any], partner_integration: Any) -> Dict[str, Any]:
+
+def _build_support_system_recommendations(goal_plan: Dict[str, Any], wizard_data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    title = str(goal_plan.get("title", "")).lower()
+    description = str(goal_plan.get("description", "")).lower()
+    goal_type = str(goal_plan.get("goal_type", wizard_data.get("goal_type", "")) or "")
+    accountability = str(wizard_data.get("accountability_type", "") or "").lower()
+    partner_name = wizard_data.get("partner_name")
+    goal_text = " ".join([title, description, str(wizard_data.get("goal_description", ""))]).lower()
+
+    recommendations: List[Dict[str, Any]] = []
+    savings_keywords = ("save", "savings", "emergency fund", "$", "budget", "money", "debt")
+    stronger_accountability = "time" in accountability or "strict" in accountability
+
+    if any(keyword in goal_text for keyword in savings_keywords):
+        recommendations.append({
+            "system_type": "budget",
+            "recommended_mode": "savings_assistant",
+            "reason": "A budgeting system will help you turn leftover money into deliberate savings for this goal.",
+            "confidence": 0.9,
+            "requires_partner": False,
+        })
+    elif "budget" in goal_text or "spend" in goal_text or "expense" in goal_text:
+        recommendations.append({
+            "system_type": "budget",
+            "recommended_mode": "budget_tracker",
+            "reason": "Tracking income and spending gives this goal a clearer operating system.",
+            "confidence": 0.74,
+            "requires_partner": False,
+        })
+    elif partner_name and stronger_accountability:
+        recommendations.append({
+            "system_type": "budget",
+            "recommended_mode": "budget_accountability",
+            "reason": "A weekly budget summary can add accountability without exposing every transaction.",
+            "confidence": 0.62,
+            "requires_partner": True,
+        })
+
+    return recommendations
+
+def _normalize_goal_plan(goal_plan: Dict[str, Any], partner_integration: Any, wizard_data: Dict[str, Any]) -> Dict[str, Any]:
     partner_accountability = goal_plan.get("partner_accountability") or goal_plan.get("partnerAccountability")
     if not isinstance(partner_accountability, dict):
         partner_accountability = {
@@ -94,6 +135,10 @@ def _normalize_goal_plan(goal_plan: Dict[str, Any], partner_integration: Any) ->
             "check_in_schedule": str(partner_accountability.get("check_in_schedule", partner_accountability.get("checkInSchedule", "weekly"))),
             "shared_celebrations": str(partner_accountability.get("shared_celebrations", partner_accountability.get("sharedCelebrations", _normalize_partner_integration(partner_integration)))),
         },
+        "support_system_recommendations": goal_plan.get(
+            "support_system_recommendations",
+            goal_plan.get("supportSystemRecommendations", []),
+        ),
     }
 
 
@@ -102,15 +147,20 @@ def adapt_goal_plan_response(session_id: str, raw_result: Dict[str, Any]) -> Dic
     partner_integration = raw_result.get("partner_integration", "")
     personalization_score = raw_result.get("personalization_score", raw_result.get("internal_score", 0))
     execution_time_ms = raw_result.get("execution_time_ms")
+    wizard_data = raw_result.get("wizard_data", {})
 
     if execution_time_ms is None:
         execution_metadata = raw_result.get("execution_metadata", {})
         execution_time_ms = execution_metadata.get("plan_generation_time_ms", 0)
 
-    normalized_goal_plan = _normalize_goal_plan(goal_plan if isinstance(goal_plan, dict) else {}, partner_integration)
-    wizard_data = raw_result.get("wizard_data", {})
+    normalized_goal_plan = _normalize_goal_plan(goal_plan if isinstance(goal_plan, dict) else {}, partner_integration, wizard_data if isinstance(wizard_data, dict) else {})
     availability = wizard_data.get("availability", []) if isinstance(wizard_data, dict) else []
     time_commitment = wizard_data.get("time_commitment") if isinstance(wizard_data, dict) else None
+    goal_description = wizard_data.get("goal_description") if isinstance(wizard_data, dict) else None
+    accountability_type = wizard_data.get("accountability_type") if isinstance(wizard_data, dict) else None
+    goal_archetype = wizard_data.get("goal_archetype") if isinstance(wizard_data, dict) else None
+    partner_name = wizard_data.get("partner_name") if isinstance(wizard_data, dict) else None
+    template_title = wizard_data.get("goal_template_title") if isinstance(wizard_data, dict) else None
 
     schedule_impact = build_schedule_impact(
         normalized_goal_plan,
@@ -140,6 +190,15 @@ def adapt_goal_plan_response(session_id: str, raw_result: Dict[str, Any]) -> Dic
             normalized_goal_plan,
             time_commitment=time_commitment,
             availability=availability if isinstance(availability, list) else [],
+        )
+
+    if not normalized_goal_plan.get("support_system_recommendations"):
+        normalized_goal_plan["support_system_recommendations"] = derive_support_system_recommendations(
+            goal_text=str(goal_description or normalized_goal_plan.get("title", "")),
+            goal_archetype=str(goal_archetype or "") or None,
+            accountability_type=str(accountability_type or ""),
+            has_partner=bool(partner_name),
+            selected_template_title=str(template_title or "") or None,
         )
 
     return {

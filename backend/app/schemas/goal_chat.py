@@ -104,6 +104,14 @@ class PlanMilestone(BaseModel):
     tasks: List[PlanTask] = Field(default_factory=list)
 
 
+class SupportSystemRecommendation(BaseModel):
+    system_type: Literal["budget"] = "budget"
+    recommended_mode: Literal["savings_assistant", "budget_tracker", "budget_accountability"]
+    reason: str
+    confidence: float = Field(..., ge=0, le=1)
+    requires_partner: bool
+
+
 class GeneratedPlan(BaseModel):
     title: str
     description: str = ""
@@ -111,6 +119,7 @@ class GeneratedPlan(BaseModel):
     accountability_type: AccountabilityType = "task_completion"
     deadline: Optional[str] = None
     milestones: List[PlanMilestone] = Field(default_factory=list)
+    support_system_recommendations: List[SupportSystemRecommendation] = Field(default_factory=list)
 
 
 class GeneratePlanResponse(BaseModel):

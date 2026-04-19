@@ -132,6 +132,9 @@ export default function GoalChatPage() {
               onBack={() => flow.setScreen("chat")}
               onApprove={flow.approveAndCreate}
               isCreating={flow.isCreating}
+              selectedSupportSystems={flow.selectedSupportSystems}
+              onSelectedSupportSystemsChange={flow.setSelectedSupportSystems}
+              hasPartner={flow.hasPartner}
             />
           </motion.div>
         ) : flow.summary ? (

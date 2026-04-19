@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SupportSystemRecommendationSchema } from "./supportSystems";
 
 export const TaskVerificationModeSchema = z.enum([
   "photo",
@@ -44,11 +45,7 @@ export const DuotrakTaskSchema = z.object({
   auto_approval_min_confidence: z.number().min(0).max(1),
   partner_involvement: TaskPartnerInvolvementSchema,
   proof_guidance: TaskProofGuidanceSchema,
-
-  // ── Structured Cadence ──
   cadence: TaskCadenceSchema.optional(),
-
-  // ── Progressive Difficulty ──
   difficulty_level: z.number().min(1).max(5).optional(),
   minimum_viable_action: z.string().optional(),
   ramp_up_weeks: z.number().optional(),
@@ -105,23 +102,16 @@ export const DuotrakGoalPlanSchema = z.object({
     check_in_schedule: z.string(),
     shared_celebrations: z.string(),
   }),
-
-  // ── Goal-Type-Specific Configs ──
   habit_config: HabitConfigSchema.optional(),
   milestone_config: MilestoneConfigSchema.optional(),
   target_date_config: TargetDateConfigSchema.optional(),
-
-  // ── First Day Readiness ──
   first_day_actions: z.array(z.string()).optional(),
   this_week_preview: z.string().optional(),
-
-  // ── Shared Goal Awareness ──
   shared_goal_mode: z.enum(["independent", "together"]).optional(),
   partner_timezone_adjustment: z.string().optional(),
-
-  // ── Template Attribution ──
   template_source_title: z.string().optional(),
   template_enhanced: z.boolean().optional(),
+  support_system_recommendations: z.array(SupportSystemRecommendationSchema).optional(),
 });
 
 export const GoalPlanResponseSchema = z.object({
@@ -145,3 +135,6 @@ export type TaskVerificationMode = z.infer<typeof TaskVerificationModeSchema>;
 export type HabitConfig = z.infer<typeof HabitConfigSchema>;
 export type MilestoneConfig = z.infer<typeof MilestoneConfigSchema>;
 export type TargetDateConfig = z.infer<typeof TargetDateConfigSchema>;
+
+export { SupportSystemRecommendationSchema } from "./supportSystems";
+export type { SupportSystemRecommendation } from "./supportSystems";
