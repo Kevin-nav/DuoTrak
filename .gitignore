@@ -10,14 +10,6 @@
 .env*.local
 
 # Backend
-/backend/.env
-/backend/duotrak_dev.db
-/backend/logs/
-/backend/migrations/
-/backend/supabase/.temp/
-/backend/app/__pycache__/
-/backend/alembic/__pycache__/
-/backend/__pycache__/
 
 # Secrets
 firebase-adminsdk.json
@@ -54,3 +46,8 @@ yarn-error.log*
 .pnp.cjs
 certificates
 .worktrees/
+
+# Left on this computer only: old settings, keys and logs from the removed Python backend
+/backend/
+/logs/
+.turbo/

@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>DuoTrak characters and check-in animation concepts</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">
+<style>
+.b{color-scheme:light;font-family:"Plus Jakarta Sans",sans-serif;color:#2E2620;font-size:15px;line-height:1.45}
+.b *{box-sizing:border-box;font-family:inherit}.b p,.b h2,.b h3{margin:0}
+.panel{background:#F6EDDF;border-radius:18px;padding:22px;margin-bottom:16px}
+.b h2{font-size:19px;font-weight:800;letter-spacing:-.01em}.b h3{font-size:16.5px;font-weight:800}.s{color:#6E6053;font-size:14px}
+svg{display:block;width:100%;height:auto}.wm{max-width:450px;margin:14px auto 6px}
+.moods{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:14px;text-align:center;font-size:13.5px;font-weight:700}
+.moods svg{border-radius:14px;margin-bottom:6px}
+.sc{border-radius:18px;overflow:hidden;margin:14px 0 12px}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.row>div{flex:1;min-width:210px}
+button{border:0;background:#A94A28;color:#fff;font-weight:700;font-size:15px;border-radius:13px;padding:0 18px;min-height:46px;min-width:172px;cursor:pointer}button.k{background:#3F55C4}button.r{background:#2E2620}
+button:focus-visible{outline:3px solid #2E2620;outline-offset:2px}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px;text-align:center;font-size:12.5px;font-weight:700;color:#6E6053}.wk svg{border-radius:11px;margin-bottom:4px}
+</style></head><body><div class="b" id="root"></div>
+<script>
+const C={u:'#EF6A42',o:'#5B74E8',ink:'#2E2620',gold:'#F7C548',cream:'#FFFAF2',pink:'#F58F7C'};
+const cl=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),mix=(a,b,p)=>a+(b-a)*p,io=p=>p<.5?2*p*p:1-(2-2*p)**2/2,out=p=>1-(1-p)**3;
+const back=p=>p<=0?0:p>=1?1:1+2.7*(p-1)**3+1.7*(p-1)**2,spr=(t,k=6,w=17)=>t<0?0:Math.exp(-k*t)*Math.cos(w*t);
+const hop=(t,a,d,h)=>{const p=(t-a)/d;return p>0&&p<1?h*4*p*(1-p):0};
+const land=(t,a,s=.25)=>t<a?0:s*spr(t-a),crouch=(t,a,d,s=.22)=>t>a&&t<a+d?s*Math.sin((t-a)/d*Math.PI):0;
+const n=v=>(+v).toFixed(2);
+function eye(x,y,s,c){let g=`<circle cx="${n(x)}" cy="${n(y)}" r="10.8" fill="${c}"/>`;
+ if(s.joy)return g+`<path d="M${n(x-5.2)} ${n(y+2.500)}q5.200-9 10.400 0" fill="none" stroke="${C.cream}" stroke-width="3.6" stroke-linecap="round"/>`;
+ if(s.lid)return g+`<path d="M${n(x-5.2)} ${n(y-1.500)}q5.200 7.500 10.400 0" fill="none" stroke="${C.cream}" stroke-width="3.4" stroke-linecap="round"/>`;
+ if(s.blink)return g+`<path d="M${n(x-5)} ${n(y+1)}h10" stroke="${C.cream}" stroke-width="3.2" stroke-linecap="round"/>`;
+ g+=`<circle cx="${n(x)}" cy="${n(y)}" r="8" fill="#fff"/><circle cx="${n(x+(s.lx||0)*3)}" cy="${n(y+(s.ly||0)*3)}" r="4.5" fill="${C.ink}"/><circle cx="${n(x+(s.lx||0)*3+1.500)}" cy="${n(y+(s.ly||0)*3-1.700)}" r="1.5" fill="#fff"/>`;
+ return g}
+const wrap=(s,g)=>`<g transform="translate(${n(s.x||0)} ${n(s.y||0)}) rotate(${n(s.r||0)} 0 ${n(s.py??-30)}) scale(${n((s.k||1)*(1+(s.q||0)*.8))} ${n((s.k||1)*(1-(s.q||0)))})">${g}</g>`;
+function U(s){const w=s.w||22;return wrap(s,`<path d="M${-w} -52V${n(-8.5-w)}a${w} ${w} 0 0 0 ${2*w} 0V-52" fill="none" stroke="${C.u}" stroke-width="17" stroke-linecap="round"/>${eye(-w,-53,s,C.u)}${eye(w,-53,s,C.u)}`)}
+function O(s){const h=mix(7,20,s.m??.6);return wrap(s,`<circle cy="-30.500" r="30.5" fill="${C.o}"/>${eye(-11,-42,s,C.o)}${eye(11,-42,s,C.o)}<path d="M-14.500-27Q0-23 14.500-27C15.500 ${n(-27+h*1.25)}-15.500 ${n(-27+h*1.25)}-14.500-27Z" fill="${C.ink}" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/><ellipse cy="${n(-27+h*.72)}" rx="${n(4+h*.17)}" ry="${n(h*.17)}" fill="${C.pink}"/>`)}
+const star=(x,y,k,r)=>{let p='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?11.5:21;p+=(i?'L':'M')+n(Math.cos(a)*q)+' '+n(Math.sin(a)*q)}return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(r)}) scale(${n(k)})"><path d="${p}Z" fill="${C.gold}" stroke="${C.gold}" stroke-width="9" stroke-linejoin="round"/>`};
+function burst(t,x,y,cols){if(t<0||t>1.7)return'';let g='';for(let i=0;i<26;i++){const a=i*2.399,v=95+(i*37%80),px=x+Math.cos(a)*(38+v*out(cl(t,0,1.1))*1.1),py=y+Math.sin(a)*(34+v*out(cl(t,0,1.1))*.75)-20*t+95*t*t,f=1-cl(t,1.1,1.7);g+=`<g transform="translate(${n(px)} ${n(py)}) rotate(${n(i*40+t*330)})" opacity="${n(f)}" fill="${cols[i%cols.length]}">${i%3?'<rect x="-3.500" y="-6" width="7" height="12" rx="2.5"/>':'<circle r="4.5"/>'}</g>`}return g}
+const shade=(x,h,w=34)=>`<ellipse cx="${n(x)}" cy="193" rx="${n(w*(1-Math.min(h,120)/220))}" ry="4.5" fill="#2E2620" opacity="${n(.16*(1-Math.min(h,120)/170))}"/>`;
+const bl=c=>c%3.4<.13,br=(c,o=0)=>.018*Math.sin(c*3+o);
+const conf=['#EF6A42','#5B74E8','#FFFAF2','#2E2620'];
+// a: seconds since you, b: seconds since partner, c: clock
+const S={
+catch(a,b,c){const y=192;let u={x:126,y,lx:.8,q:br(c),blink:bl(c)},o={x:238,y,lx:-.9,q:br(c,1),blink:bl(c+1.6),m:.45};
+ if(a>=0){const h=hop(a,.18,.42,46);u.y=y-h;u.q+=crouch(a,0,.18)+land(a,.6)-(h>0?.07:0);u.w=mix(22,34,back(cl(a,.62,.95)));u.joy=a<1.1;u.lx=.8;u.ly=-.6;if(b<0&&a>1.2){u.r=5*Math.sin((a-1.2)*4.2);o.y=y-Math.abs(Math.sin((a-1.2)*3.1))*7}}
+ let burstx='';
+ if(b>=0){const T=.24,D=.66,L=T+D,p=cl(b,T,L),J=L+.42;u.r=0;u.joy=b>L;u.ly=-.9;u.lx=mix(.8,0,p);
+  let q=land(b,L,.3);const j=hop(b,J,.5,58)+hop(b,J+.62,.36,20);q+=crouch(b,J-.16,.16,.16)+land(b,J+.5,.2)+land(b,J+.98,.1);
+  u.q=q;u.y=y-j;o.k=mix(1,.76,io(p));o.x=mix(238,126,p);const sit=y-j-17*(1-q);
+  o.y=p<1?mix(y,y-17,p)-4*118*p*(1-p):sit;o.r=-360*io(p);o.q=crouch(b,0,T,.3)+(p<1?-(p>0?.08:0):q*.55);o.m=b<T?.4:1;o.joy=b>T;o.blink=0;
+  if(b>J+1){u.r=o.r=3.500*Math.sin((b-J-1)*4);o.py=u.py=0}
+  burstx=burst(b-L-.02,126,112,conf)}
+ const g=b>=0?back(cl(b,.88,1.3)):0;
+ return `<rect width="360" height="230" fill="#FBE3A6"/><circle cx="126" cy="130" r="${n(96*g)}" fill="${C.gold}"/><rect y="192" width="360" height="38" fill="#F0CF85"/>${shade(u.x,y-u.y,a>=0?44:34)}${b>.9?'':shade(o.x,y-o.y)}${O(o)}${U(u)}${burstx}`},
+seesaw(a,b,c){let ang=1.2*Math.sin(c*2),hu=0,ho=0,u={lx:.9,q:br(c),blink:bl(c)},o={lx:-.9,q:br(c,1),blink:bl(c+1.6),m:.45};
+ if(a>=0){const L=.68;hu=hop(a,.16,L-.16,62);u.q+=crouch(a,0,.16)+land(a,L)-(hu>0?.06:0);ang=a<L?ang*(1-cl(a,0,.2)):-17*(1-spr(a-L,5,13));ho=hop(a,L+.03,.78,70);o.r=ho>0?22*Math.sin((a-L)*9):0;o.q=land(a,L+.81);o.m=a>L?1:.45;o.joy=ho>0;u.joy=a>L&&a<1.9;if(a>1.9){o.lx=-.5;o.ly=.8;u.ly=-.8;o.m=.7+.2*Math.sin(a*8);o.r=4*Math.sin(a*5)}}
+ let B='';
+ if(b>=0){const L=.72,M=1.72;ho=hop(b,.16,L-.16,58);o.r=0;o.q=crouch(b,0,.16)+land(b,L,.3)-(ho>0?.06:0);o.m=1;o.joy=b>L;o.lx=-.5;o.ly=-.8;
+  ang=b<L?-17:b<M?mix(-17,17,1)-34*spr(b-L,7,13):17*spr(b-M,2.600,8);hu=hop(b,L+.02,M-L-.02,84);u.r=360*io(cl(b,L+.08,M-.08));u.q=land(b,M);u.joy=b>L;const z=hop(b,M+.7,.46,30);hu+=z;ho+=hop(b,M+.03,.5,34)+hop(b,M+.8,.46,30);o.q+=land(b,M+.53,.2)+land(b,M+1.26,.15);u.q+=land(b,M+1.16,.15);
+  B=burst(b-M,180,110,conf)}
+ const A=ang*Math.PI/180,X=88,yu=146-X*Math.sin(A),yo=146+X*Math.sin(A);u.x=180-X*Math.cos(A);o.x=180+X*Math.cos(A);u.y=yu-hu;o.y=yo-ho;if(!hu)u.r=(u.r%360||0)+ang*.8;if(!ho)o.r=(o.r||0)+ang*.8;u.py=hu?-30:0;o.py=ho?-30:0;
+ return `<rect y="-34" width="360" height="264" fill="#C6E6DA"/><circle cx="180" cy="22" r="24" fill="${C.gold}"/><rect y="192" width="360" height="38" fill="#9FD0BF"/><path d="M180 154L204 194H156Z" fill="${C.ink}" stroke="${C.ink}" stroke-width="8" stroke-linejoin="round"/><g transform="rotate(${n(ang)} 180 152)"><rect x="58" y="146" width="244" height="13" rx="6.5" fill="${C.cream}"/></g>${O(o)}${U(u)}${B}`},
+star(a,b,c){const y=192;let u={x:104,y,lx:.8,q:br(c),blink:bl(c)},o={x:256,y,lx:-.9,q:br(c,1),blink:bl(c+1.6),m:.45},s={x:104,y:y-40+1.500*Math.sin(c*3),k:.62,r:0},B='',tick='';
+ if(a>=0){const T=.3,L=1.12,p=cl(a,T,L);u.q=crouch(a,0,.28,.34)-(a>.28?.2*spr(a-.28,6,15):0);u.joy=a>.3&&a<1.6;s.x=mix(104,256,p);s.y=a<T?y-40+crouch(a,0,.28,.34)*40:mix(y-40,y-84,p)-4*70*p*(1-p);s.r=540*p;o.lx=mix(-.9,0,p);o.ly=-1;o.m=p>0?.8:.45;o.q=land(a,L);
+  if(a>=L){const w=Math.sin((a-L)*3.4);o.r=5*w;o.py=0;s.x=256+7.4*w;s.y=y-84+land(a,L)*70;s.r=540+12*w;o.m=.6;u.ly=-.4}}
+ if(b>=0){const T=.28,G=1.25,p=cl(b,T,G);o.r=0;o.q=crouch(b,0,T,.34)-(b>T?.2*spr(b-T,6,15):0);o.m=1;o.joy=b>T;u.joy=b>.6;s.x=mix(256,180,out(p));s.y=b<T?y-84+crouch(b,0,T,.34)*60:mix(y-84,76,back(p));s.k=mix(.62,2.05,back(cl(b,.7,G)));s.r=540+540*io(p);
+  if(b>G){s.r=5*Math.sin((b-G)*3);s.y=76+3*Math.sin((b-G)*3.500)}
+  for(const[z,d]of[[u,0],[o,.12]]){const h=hop(b,G+d,.44,40)+hop(b,G+.55+d,.44,40)+hop(b,G+1.1+d,.36,18);z.y=y-h;z.q+=(b>G?land(b,G+.44+d,.16)+land(b,G+.99+d,.16):0)}
+  const d1=cl(b,G+.05,G+.25),d2=cl(b,G+.25,G+.55);const l=(D,p,co)=>p?`<path d="${D}" pathLength="1" stroke-dasharray="1.01" stroke-dashoffset="${n(1-p)}" stroke="${co}"/>`:'';
+  tick=`<g fill="none" stroke-width="6" stroke-linecap="round">${l('M-2 8L10-6',d2,'#3F55C4')}${l('M-10 0L-2 8',d1,'#D9502A')}</g>`;B=burst(b-G,180,80,conf)}
+ return `<rect width="360" height="230" fill="#FAD0BC"/><rect y="192" width="360" height="38" fill="#EFB39A"/>${shade(u.x,y-u.y)}${shade(o.x,y-o.y)}${B}${O(o)}${star(s.x,s.y,s.k,s.r)}${tick}</g>${U(u)}`}};
+const letters=`<g fill="none" stroke="#2E2620" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><circle cx="33" cy="66" r="22"/><path d="M55 14V88"/><g transform="translate(10 0)"><path d="M232 22V72q0 16 16 16M218 44h30M276 44V88M276 66q0-22 22-22"/><circle cx="341" cy="66" r="22"/><path d="M363 44V88M398 14V88M434 44L402 68L438 88"/></g></g>`;
+const mood=(bg,u,o,ex='')=>`<svg viewBox="0 0 160 120" aria-hidden="true"><rect width="160" height="120" fill="${bg}"/>${O({x:113,y:100,...o})}${U({x:46,y:100,...u})}${ex}</svg>`;
+const M=[['Happy',mood('#FBE3A6',{lx:.8},{lx:-.8,m:.6})],['Cheering',mood('#FAD0BC',{joy:1,y:88,q:-.08,w:26,r:-6},{joy:1,m:1,y:84,q:-.08,r:7})],['Waiting for you',mood('#C6E6DA',{lx:1,ly:-.3,r:6},{lx:-1,ly:.4,m:.1})],['Rest day',mood('#D9D3EC',{lid:1,q:.04,r:5},{lid:1,m:0,q:.05,r:-6},`<g fill="none" stroke="#5A4E86" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M118 22h10l-10 11h10M136 9h7l-7 8h7"/></g>`)]];
+const D=[['catch','1. The catch','You check in and "u" opens its arms. Your partner checks in and "o" jumps in.'],['seesaw','2. The seesaw','Your check-in sends your partner up. Theirs sends you flying.'],['star','3. Your turn','You toss the star to your partner. They send it up, and it becomes your tick.']];
+const day=k=>`<svg viewBox="0 0 80 80" aria-hidden="true"><rect width="80" height="80" fill="${k==2?C.gold:'#FFFAF2'}"/>${k?(k==2?O({x:40,y:62,k:.6*.76*1.05,joy:1,m:1}):'')+U({x:40,y:72,k:.6,w:34,joy:k==2,ly:-.6}):`<path d="M20 41V51a20 17 0 0 0 40 0V41" fill="none" stroke="#E6D6BD" stroke-width="10" stroke-linecap="round"/>`}</svg>`;
+root.innerHTML=`<section class="panel"><h2>The new pair</h2><p class="s">Same family now: "u" is a grin and "o" is a laugh. Brighter colours, big eyes.</p><svg class="wm" viewBox="0 -8 482 112" role="img" aria-label="DuoTrak wordmark with the new characters">${letters}${U({x:108,y:96.5,lx:.8})}${O({x:181,y:96.5,lx:-.8,m:.75})}</svg><div class="moods">${M.map(m=>`<div>${m[1]}${m[0]}</div>`).join('')}</div></section>`+
+D.map(([k,t,d])=>`<section class="panel"><h2>${t}</h2><div class="sc"><svg viewBox="${k=='seesaw'?'0 -34 360 264':'0 0 360 230'}" id="${k}" role="img" aria-label="${t}"></svg></div><div class="row"><div><p class="s">${d}</p></div><button data-k="${k}"></button></div>${k=='catch'?`<div class="wk" role="img" aria-label="A week: two days done together, one with your half done, four to come">${[2,2,1,0,0,0,0].map((v,i)=>`<div>${day(v)}${'MTWTFSS'[i]}</div>`).join('')}</div>`:''}</section>`).join('');
+const st={},still=matchMedia('(prefers-reduced-motion:reduce)').matches,now=()=>performance.now()/1000;
+D.forEach(([k])=>st[k]={a:null,b:null});
+const L=[['You check in',''],['Kojo checks in','k'],['Play again','r']];
+function lab(k){const s=st[k],i=s.b!=null?2:s.a!=null?1:0,b=document.querySelector(`[data-k=${k}]`);b.textContent=L[i][0];b.className=L[i][1]}
+function step(k){const s=st[k];if(s.b!=null)s.a=s.b=null;else if(s.a!=null)s.b=now();else s.a=now();lab(k);if(still)paint()}
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{auto=0;step(b.dataset.k)});
+function paint(){const t=now();for(const[k]of D){const s=st[k],e=document.getElementById(k);e.innerHTML=S[k](s.a==null?-1:still?9:t-s.a,s.b==null?-1:still?9:t-s.b,still?1:t)}}
+let auto=1;D.forEach(([k])=>lab(k));paint();
+if(!still){(function f(){paint();requestAnimationFrame(f)})();setTimeout(()=>auto&&step('catch'),900);setTimeout(()=>auto&&step('catch'),3300)}
+/*TEST*/
+</script></body></html>

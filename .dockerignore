@@ -1,0 +1,12 @@
+.git
+.next
+.worktrees
+.turbo
+.env*
+node_modules
+backend
+docs
+html
+logs
+mascot
+.agent

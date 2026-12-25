@@ -8,6 +8,4 @@ data:
     ingress:
       - hostname: duotrak.org
         service: http://duotrak-frontend.default.svc.cluster.local:80
-      - hostname: api.duotrak.org
-        service: http://duotrak-backend.default.svc.cluster.local:8000
       - service: http_status:404

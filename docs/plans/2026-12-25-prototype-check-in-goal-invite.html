@@ -1,0 +1,109 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>DuoTrak prototype: check-in, new goal, photo invite</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+.b{color-scheme:light;--bg:#F6EDDF;--paper:#FFFAF2;--ink:#2E2620;--mut:#6E6053;--line:#D9C6AB;--clay:#A94A28;--pine:#2F6B5E;--butter:#F2C14E;font-family:"Plus Jakarta Sans",sans-serif;color:var(--ink);font-size:15px;line-height:1.45}
+.b *{box-sizing:border-box;font-family:inherit}.b p,.b h2,.b h3{margin:0}
+.panel{background:var(--bg);border-radius:18px;padding:22px;margin-bottom:16px}
+h2{font-size:19px;font-weight:800;letter-spacing:-.01em}.s{color:var(--mut);font-size:13.5px}
+button{cursor:pointer;color:var(--ink)}button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--pine);outline-offset:2px}
+.btn{border:0;background:var(--clay);color:#fff;font-weight:700;font-size:15px;border-radius:13px;padding:13px 18px;min-height:46px}
+.btn.p{background:var(--pine)}.btn.q{background:none;color:var(--ink);border:1.5px solid var(--line)}.btn:disabled{opacity:.4;cursor:default}
+/* check in */
+.stage{display:grid;grid-template-columns:1fr;justify-items:center;gap:14px;padding:6px 0}
+.scene{width:100%;max-width:400px;display:block;overflow:visible}
+.tile{fill:var(--paper);transition:fill .35s .1s}
+.half{fill:none;stroke-width:26;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
+.ch{transform-box:fill-box;transform-origin:50% 100%}
+.a .hy{animation:draw .38s .28s cubic-bezier(.6,0,.2,1) forwards}.a .cu{animation:hop .62s cubic-bezier(.3,.7,.3,1)}
+.a.z .hp{animation:draw .5s .28s cubic-bezier(.6,0,.2,1) forwards}.a.z .co{animation:hop .62s cubic-bezier(.3,.7,.3,1)}
+.a.z .tile{fill:var(--butter);transition-delay:.68s}.a.z .tg{animation:pop .5s .7s cubic-bezier(.3,1.6,.5,1)}
+.a.z .cu{animation:meetu .95s .8s cubic-bezier(.3,.7,.3,1) forwards}.a.z .mo{animation:meeto .95s .8s cubic-bezier(.3,.7,.3,1) forwards}
+.bit{opacity:0}.a.z .bit{animation:fly .8s .8s ease-out}
+@keyframes draw{0%{opacity:1;stroke-dashoffset:1}100%{opacity:1;stroke-dashoffset:0}}
+@keyframes hop{0%{transform:none}22%{transform:scale(1.12,.84)}55%{transform:translateY(-30px) scale(.95,1.08)}82%{transform:scale(1.08,.9)}100%{transform:none}}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.09)}100%{transform:scale(1)}}
+@keyframes meetu{0%{transform:none}45%{transform:translate(24px,-44px) rotate(10deg)}60%{transform:translate(20px,-40px) rotate(4deg)}100%{transform:none}}
+@keyframes meeto{0%{transform:none}45%{transform:translate(-24px,-44px) rotate(-10deg)}60%{transform:translate(-20px,-40px) rotate(-4deg)}100%{transform:none}}
+@keyframes fly{0%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y))}}
+.tg,.mo{transform-box:fill-box;transform-origin:center}
+.still .hy,.still .hp{animation:none!important;opacity:1;stroke-dashoffset:0}.still *{animation:none!important}
+.msg{min-height:46px;text-align:center}.msg b{font-size:17px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+@media(prefers-reduced-motion:reduce){.b *{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
+/* builder */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(272px,1fr));gap:26px;align-items:start}
+.f{display:grid;gap:16px}.f label.t,.f .t{font-weight:700;font-size:14px;display:block;margin-bottom:7px}
+input[type=text],input[type=time]{width:100%;border:1.5px solid var(--line);background:var(--paper);border-radius:12px;padding:12px;font-size:16px;font-weight:600;color:var(--ink);min-height:46px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}.chips button{border:1.5px solid var(--line);background:none;border-radius:11px;padding:8px 12px;font-weight:600;font-size:14px;min-height:40px}
+.b [aria-pressed=true]{background:var(--ink)!important;color:#fff;border-color:var(--ink)!important}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.days button{border:1.5px solid var(--line);background:none;border-radius:10px;min-height:44px;font-weight:700;padding:0}
+.card{width:100%;max-width:300px;margin:0 auto;background:var(--paper);padding:11px 11px 14px;border-radius:8px;box-shadow:0 10px 26px rgba(70,45,20,.17)}
+.pic{aspect-ratio:1/1;border-radius:4px;overflow:hidden;position:relative}.pic svg,.pic img{width:100%;height:100%;display:block;object-fit:cover}
+.capn{font-size:19px;font-weight:800;line-height:1.25;letter-spacing:-.01em;padding:13px 4px 12px;text-wrap:balance;overflow-wrap:anywhere}
+.ft{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 4px;font-size:12.5px;color:var(--mut)}.ft svg{width:92px;flex:none}
+.up{border:1.5px solid var(--line);border-radius:13px;padding:11px 14px;font-weight:700;display:block;text-align:center;cursor:pointer;min-height:46px}.up input{position:absolute;opacity:0;width:1px;height:1px}
+</style></head><body><div class="b">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="u"><path d="M9 16V38a22 22 0 0 0 44 0V16" fill="none" stroke-linecap="round" stroke-width="17" stroke="#A94A28"/><circle cx="9" cy="16" r="6" fill="#fff"/><circle cx="53" cy="16" r="6" fill="#fff"/><circle cx="11" cy="16" r="3.1" fill="#2E2620"/><circle cx="55" cy="16" r="3.1" fill="#2E2620"/></g>
+<g id="o"><circle cx="31" cy="38" r="22" fill="#fff" stroke="#2F6B5E" stroke-width="17"/><circle cx="25" cy="36" r="3.3" fill="#2E2620"/><circle cx="34" cy="36" r="3.3" fill="#2E2620"/><path d="M26 42.5q3.500 3.500 7 0" fill="none" stroke="#2E2620" stroke-width="2.2" stroke-linecap="round"/></g>
+<symbol id="wm" viewBox="0 0 482 104"><g fill="none" stroke="#2E2620" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><circle cx="33" cy="66" r="22"/><path d="M55 14V88"/><g transform="translate(10 0)"><path d="M232 22V72q0 16 16 16M218 44h30M276 44V88M276 66q0-22 22-22"/><circle cx="341" cy="66" r="22"/><path d="M363 44V88M398 14V88M434 44L402 68L438 88"/></g></g><use href="#u" x="77" y="28"/><use href="#o" x="149" y="28"/></symbol>
+</defs></svg>
+
+<section class="panel"><h2>The shared tick</h2><p class="s">Each of you draws half. It only turns gold when you've both done it.</p>
+<div class="stage" id="st"><svg class="scene" viewBox="0 0 400 200" aria-hidden="true">
+<g class="ch cu"><use href="#u" x="30" y="122"/></g><g class="mo"><g class="ch co"><use href="#o" x="308" y="122"/></g></g>
+<g class="tg"><rect class="tile" x="130" y="34" width="140" height="140" rx="38"/><path d="M166 108L192 134L236 78" fill="none" stroke="#EADBC4" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="half hp" pathLength="1" d="M192 134L236 78" stroke="#2F6B5E"/><path class="half hy" pathLength="1" d="M166 108L192 134" stroke="#A94A28"/></g>
+<g id="bits"></g></svg>
+<div class="msg" id="msg" aria-live="polite"></div>
+<div class="acts"><button class="btn" id="me">I did it</button><button class="btn p" id="them">Kojo did it</button><button class="btn q" id="re">Play again</button></div></div></section>
+
+<section class="panel"><h2>New goal, straight into a photo invite</h2><p class="s" style="margin-bottom:18px">Change anything and the card follows.</p>
+<div class="two"><div class="f">
+<div><label class="t" for="what">What do you want to do?</label><input type="text" id="what" maxlength="48"><div class="chips" id="ideas" style="margin-top:9px"></div></div>
+<div><span class="t">Which days?</span><div class="days" id="days"></div></div>
+<div><label class="t" for="time">Remind me at</label><input type="time" id="time"></div>
+<div><label class="t" for="small">On a bad day, this still counts</label><input type="text" id="small" maxlength="48"></div>
+<div><span class="t">Who's it with?</span><div class="chips" id="who"></div></div>
+</div><div><p id="solo" hidden>Saved just for you. You can invite someone from this goal whenever you like.</p><div class="f" id="inv">
+<div class="card"><div class="pic" id="pic"></div><p class="capn" id="cap"></p><div class="ft"><svg viewBox="0 0 482 104" role="img" aria-label="DuoTrak"><use href="#wm"/></svg><span id="when"></span></div></div>
+<label class="up">Use my own photo<input type="file" accept="image/*" id="file"></label>
+<div><span class="t">Caption</span><div class="chips" id="tones"></div></div>
+<div><label class="t" for="own">Or write your own</label><input type="text" id="own" maxlength="90" placeholder="Say it your way"></div></div>
+</div></div></section>
+<script>
+const $=i=>document.getElementById(i),st=$('st'),msg=$('msg');let me=0,th=0,T=[];
+const cols=['#A94A28','#2F6B5E','#F2C14E'];
+$('bits').innerHTML=Array.from({length:14},(_,i)=>{const a=i/14*6.283,r=92+(i%3)*18;return `<circle class="bit" cx="${200+Math.cos(a)*62}" cy="${104+Math.sin(a)*62}" r="${4+i%3}" fill="${cols[i%3]}" style="--x:${(Math.cos(a)*r*.6).toFixed()}px;--y:${(Math.sin(a)*r*.6).toFixed()}px"/>`}).join('');
+function say(){msg.innerHTML=me&&th?'<b>You both did it.</b><p class="s">That\'s two together this week.</p>':me?'<b>Your half is in.</b><p class="s">We\'ll tell Kojo.</p>':th?'<b>Kojo\'s half is in.</b><p class="s">Yours is waiting.</p>':'<b>Wednesday: read for 15 minutes</b>';
+$('me').disabled=me;$('them').disabled=th}
+function upd(){st.classList.toggle('a',!!me);st.classList.toggle('z',!!(me&&th));if(th&&!me){const h=st.querySelector('.hp');h.style.opacity=1;h.style.strokeDashoffset=0}say()}
+function reset(){T.forEach(clearTimeout);T=[];me=th=0;st.className='stage';const h=st.querySelector('.hp');h.style.opacity='';h.style.strokeDashoffset='';upd()}
+$('me').onclick=()=>{T.forEach(clearTimeout);me=1;upd()};$('them').onclick=()=>{T.forEach(clearTimeout);th=1;upd()};
+function play(){reset();T=[setTimeout(()=>{me=1;upd()},900),setTimeout(()=>{th=1;upd()},2700)]}$('re').onclick=play;play();
+
+const G={Read:['Read for 15 minutes','Read two pages',[0,2,4],'20:30','reading'],Move:['Run 3 km','Walk round the block',[1,3,5],'06:30','running'],Study:['Study for 45 minutes','Review one page',[0,1,2,3],'19:00','studying'],Save:['Put aside 20','Put aside 1',[4],'18:00','saving'],Sleep:['Be in bed by 10:30','Phone away by 11',[0,1,2,3,6],'22:00','sleeping early']};
+const art={
+Read:`<rect width="300" height="300" fill="#F2C14E"/><use href="#u" transform="translate(48 82) scale(1.55)"/><use href="#o" transform="translate(156 82) scale(1.55)"/><path d="M150 196Q90 166 24 184V276Q90 258 150 288Q210 258 276 276V184Q210 166 150 196Z" fill="#FFFAF2"/><path d="M150 196V288M48 206q42-8 78 8M48 228q42-8 78 8M174 214q36-16 78-8M174 236q36-16 78-8" fill="none" stroke="#D9C6AB" stroke-width="5" stroke-linecap="round"/>`,
+Move:`<rect width="300" height="300" fill="#BFD8CB"/><circle cx="238" cy="62" r="30" fill="#F2C14E"/><path d="M0 206Q80 168 160 196T300 176V300H0Z" fill="#2F6B5E"/><path d="M118 300Q140 246 196 226T262 184" fill="none" stroke="#F6EDDF" stroke-width="20" stroke-linecap="round"/><use href="#u" transform="translate(44 96) rotate(-8 31 40) scale(1.5)"/><circle cx="196" cy="156" r="46" fill="#BFD8CB"/><use href="#o" transform="translate(149 99) scale(1.5)"/>`,
+Study:`<rect width="300" height="300" fill="#E9A98A"/><use href="#u" transform="translate(48 88) scale(1.55)"/><use href="#o" transform="translate(156 88) scale(1.55)"/><rect y="206" width="300" height="94" fill="#2E2620"/><rect x="44" y="190" width="104" height="18" rx="4" fill="#FFFAF2"/><rect x="54" y="174" width="88" height="16" rx="4" fill="#F2C14E"/><g transform="rotate(-24 220 214)"><rect x="176" y="206" width="74" height="15" fill="#F2C14E"/><path d="M250 206l20 7.500l-20 7.500z" fill="#FFFAF2"/></g>`,
+Save:`<rect width="300" height="300" fill="#F6D9C4"/><use href="#u" transform="translate(12 128) scale(1.4)"/><use href="#o" transform="translate(206 128) scale(1.4)"/><rect x="104" y="92" width="92" height="22" rx="8" fill="#2E2620"/><path d="M108 114h84q14 14 14 34v84q0 22-22 22h-68q-22 0-22-22v-84q0-20 14-34z" fill="#FFFAF2"/><g fill="#F2C14E" stroke="#A94A28" stroke-width="4"><circle cx="124" cy="226" r="17"/><circle cx="160" cy="230" r="17"/><circle cx="184" cy="208" r="17"/><circle cx="144" cy="200" r="17"/><circle cx="150" cy="58" r="17"/></g>`,
+Sleep:`<rect width="300" height="300" fill="#2E2620"/><path d="M226 34a38 38 0 1 0 34 56a32 32 0 0 1-34-56z" fill="#F2C14E"/><g fill="#F6EDDF"><circle cx="52" cy="52" r="4"/><circle cx="110" cy="34" r="3"/><circle cx="150" cy="76" r="4"/><circle cx="34" cy="104" r="3"/></g><use href="#u" transform="translate(48 114) scale(1.55)"/><use href="#o" transform="translate(156 114) scale(1.55)"/><path d="M0 214Q75 192 150 212T300 206V300H0Z" fill="#2F6B5E"/><path d="M0 244Q75 222 150 242T300 236" fill="none" stroke="#5FA896" stroke-width="8"/>`};
+const N=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],WH=['Just me for now','Someone cheers me on','We both do it'],TN=['Kind','Funny','Dare'];
+let k='Read',d=[],who=1,tone=0,img='';
+const list=a=>a.length==7?'every day':a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
+const btn=(id,arr,on,cb)=>{$(id).innerHTML='';arr.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed',on(i));b.onclick=()=>{cb(i);draw()};$(id).append(b)})};
+function pick(n){k=n;const g=G[n];$('what').value=g[0];$('small').value=g[1];d=[...g[2]];$('time').value=g[3]}
+function draw(){
+btn('ideas',Object.keys(G),i=>Object.keys(G)[i]==k,i=>pick(Object.keys(G)[i]));
+btn('days',['M','T','W','T','F','S','S'],i=>d.includes(i),i=>{d=d.includes(i)?d.filter(x=>x!=i):[...d,i].sort()});[...$('days').children].forEach((b,i)=>b.setAttribute('aria-label',N[i]));
+btn('who',WH,i=>i==who,i=>who=i);btn('tones',TN,i=>i==tone&&!$('own').value,i=>{tone=i;$('own').value=''});cards()}
+function cards(){$('inv').style.display=who?'':'none';$('solo').hidden=!!who;const w=$('what').value.trim()||'My goal',v=G[k][4],l=w[0].toLowerCase()+w.slice(1);
+const both=[`Let's ${l} this week. You and me?`,`We both keep saying we'll do this. ${w}. No more talk.`,`${w}. One week. Bet you quit before I do.`],
+sup=[`I want to ${l} this week. Will you cheer me on?`,`If I skip ${v} this week, you're allowed to laugh at me.`,`${w}, all week. Think I can't? Watch me.`];
+$('cap').textContent=$('own').value.trim()||(who==2?both:sup)[tone];$('when').textContent=d.length?list(d.map(i=>N[i])):'Pick a day';
+$('pic').innerHTML=img?'<img alt="Your photo">':`<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="The u and o characters">${art[k]}</svg>`;if(img)$('pic').firstChild.src=img}
+['what','own'].forEach(i=>$(i).oninput=()=>i=='own'?draw():cards());
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{img=r.result;cards()};r.readAsDataURL(f)};
+pick('Read');draw();
+</script></div></body></html>

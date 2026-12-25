@@ -1,63 +1,18 @@
-import { Shield, Database, Cog, Lock, CheckSquare, Mail } from 'lucide-react';
-import LegalPageShell from '@/components/legal/LegalPageShell';
+import type { Metadata } from "next";
+import { TextPage } from "@/components/text-page";
 
-const sections = [
-  {
-    title: 'Introduction',
-    icon: Shield,
-    content:
-      'Your privacy matters to us. This policy explains what we collect, why we collect it, and how we protect it while you use DuoTrak.',
-  },
-  {
-    title: 'Information We Collect',
-    icon: Database,
-    content:
-      'We collect account details and app usage data needed to provide shared goal tracking, partner collaboration, and support services.',
-  },
-  {
-    title: 'How We Use Data',
-    icon: Cog,
-    content:
-      'We use your information to operate DuoTrak features, improve reliability, and communicate important updates related to your account and goals.',
-  },
-  {
-    title: 'Security',
-    icon: Lock,
-    content:
-      'We apply practical safeguards to protect personal data. No system is perfect, but we continuously improve operational security and monitoring.',
-  },
-  {
-    title: 'Your Choices',
-    icon: CheckSquare,
-    content:
-      'You can request access, updates, or deletion of your account data. Some requests may impact feature availability if required data is removed.',
-  },
-  {
-    title: 'Contact',
-    icon: Mail,
-    content: 'For privacy questions, contact support@duotrak.com.',
-  },
-];
-
-export default function PrivacyPolicyPage() {
+export const metadata: Metadata = { title: "Privacy" };
+export default function PrivacyPage() {
   return (
-    <LegalPageShell
-      eyebrow="Privacy"
-      title="Privacy Policy"
-      summary="How DuoTrak handles your information so accountability stays supportive, secure, and respectful."
-    >
-      {sections.map((section) => {
-        const Icon = section.icon;
-        return (
-          <section key={section.title} className="rounded-2xl border border-landing-clay/70 bg-white/95 p-5 shadow-sm sm:p-6">
-            <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-landing-espresso sm:text-2xl">
-              <Icon className="h-5 w-5 text-landing-sage" />
-              {section.title}
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-landing-espresso-light sm:text-base">{section.content}</p>
-          </section>
-        );
-      })}
-    </LegalPageShell>
+    <TextPage title="What we keep, and why">
+      <p>DuoTrak is a small app made for friends. There are no ads, and nothing is sold.</p>
+      <section><h2>What we keep</h2><p>Your name and email from Google, your timezone, your goals and ticks, and any notes, messages and photos you add. If you turn on reminders, we keep the address your phone gives us for sending them.</p></section>
+      <section><h2>What your partner sees</h2><p>Your name, the goals you share with them, when you ticked those goals, photos you add to them, and your messages. Before you become partners, you also see each other&apos;s name, and the person who made the invite sees the other person&apos;s email to be sure who it is. Goals that are &ldquo;just you&rdquo; and private notes are never shown.</p></section>
+      <section><h2>Invites</h2><p>Anyone with an invite link can see its photo, its words, your first name and that goal. Links work once and stop after 14 days. If you cancel one, its photo is deleted from DuoTrak, but we can&apos;t take back pictures people already saved.</p></section>
+      <section><h2>Photos</h2><p>We remove hidden details such as location before a photo leaves your phone. Check-in photos are deleted after 90 days.</p></section>
+      <section><h2>Planning help</h2><p>Only if you use &ldquo;Help me plan it&rdquo; or &ldquo;Plan next week&rdquo;, what you typed about that goal is sent to Google&apos;s Gemini to write the plan. Please leave out anything private. Your name and email are not sent.</p></section>
+      <section><h2>Who runs the parts</h2><p>Google handles sign-in and planning, and Convex stores the data. We may count a few events, such as a goal being saved, without names, emails or what the goal says.</p></section>
+      <section><h2>Leaving</h2><p>You can delete your account from your picture on Today. That removes your goals, ticks, notes, messages and photos for good.</p></section>
+    </TextPage>
   );
 }

@@ -8,11 +8,14 @@ on:
 env:
   REGISTRY: ghcr.io
   FRONTEND_IMAGE: duotrak-frontend
-  BACKEND_IMAGE: duotrak-backend
   K8S_NAMESPACE: default
 
 jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
   build-and-push:
+    needs: check
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -43,7 +46,6 @@ jobs:
             ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.FRONTEND_IMAGE }}:sha-${{ github.sha }}
             ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.FRONTEND_IMAGE }}:latest
           build-args: |
-            NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
             NEXT_PUBLIC_FIREBASE_API_KEY=${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY }}
             NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
             NEXT_PUBLIC_FIREBASE_PROJECT_ID=${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
@@ -53,18 +55,8 @@ jobs:
             NEXT_PUBLIC_CONVEX_URL=${{ secrets.NEXT_PUBLIC_CONVEX_URL }}
             NEXT_PUBLIC_POSTHOG_KEY=${{ secrets.NEXT_PUBLIC_POSTHOG_KEY }}
             NEXT_PUBLIC_POSTHOG_HOST=${{ secrets.NEXT_PUBLIC_POSTHOG_HOST }}
-            NEXT_PUBLIC_GA_ID=${{ secrets.NEXT_PUBLIC_GA_ID }}
             NEXT_PUBLIC_APP_URL=${{ secrets.NEXT_PUBLIC_APP_URL }}
 
-      - name: Build and push backend image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./backend
-          file: ./backend/Dockerfile
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.BACKEND_IMAGE }}:sha-${{ github.sha }}
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.BACKEND_IMAGE }}:latest
 
   deploy:
     runs-on: [self-hosted, linux, duotrak]
@@ -107,8 +99,6 @@ jobs:
         run: |
           kubectl apply -f k8s/deployment.yaml -n ${{ env.K8S_NAMESPACE }}
           kubectl apply -f k8s/service.yaml -n ${{ env.K8S_NAMESPACE }}
-          kubectl apply -f k8s/backend-deployment.yaml -n ${{ env.K8S_NAMESPACE }}
-          kubectl apply -f k8s/backend-service.yaml -n ${{ env.K8S_NAMESPACE }}
           kubectl apply -f k8s/cloudflared-configmap.yaml -n ${{ env.K8S_NAMESPACE }}
           kubectl apply -f k8s/cloudflared-deployment.yaml -n ${{ env.K8S_NAMESPACE }}
 
@@ -121,19 +111,9 @@ jobs:
             duotrak-frontend=${{ env.REGISTRY }}/$IMAGE_OWNER_LOWER/${{ env.FRONTEND_IMAGE }}:sha-$SHA \
             -n ${{ env.K8S_NAMESPACE }}
 
-      - name: Update backend image
-        env:
-          SHA: ${{ github.sha }}
-          IMAGE_OWNER_LOWER: ${{ steps.owner.outputs.value }}
-        run: |
-          kubectl set image deployment/duotrak-backend \
-            duotrak-backend=${{ env.REGISTRY }}/$IMAGE_OWNER_LOWER/${{ env.BACKEND_IMAGE }}:sha-$SHA \
-            -n ${{ env.K8S_NAMESPACE }}
-
       - name: Verify rollout
         run: |
           kubectl rollout status deployment/duotrak-frontend -n ${{ env.K8S_NAMESPACE }}
-          kubectl rollout status deployment/duotrak-backend -n ${{ env.K8S_NAMESPACE }}
 
   notify:
     runs-on: ubuntu-latest

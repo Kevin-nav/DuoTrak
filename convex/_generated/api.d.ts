@@ -8,29 +8,24 @@
  * @module
  */
 
-import type * as chat from "../chat.js";
+import type * as account from "../account.js";
+import type * as ai from "../ai.js";
+import type * as aiUsage from "../aiUsage.js";
+import type * as budget from "../budget.js";
+import type * as checkIns from "../checkIns.js";
 import type * as crons from "../crons.js";
-import type * as goalCreation from "../goalCreation.js";
-import type * as goalTemplates from "../goalTemplates.js";
-import type * as goals from "../goals.js";
-import type * as invitations from "../invitations.js";
-import type * as journal from "../journal.js";
-import type * as lib_invitationAcceptance from "../lib/invitationAcceptance.js";
-import type * as lib_invitationEmail from "../lib/invitationEmail.js";
-import type * as lib_inviteUrl from "../lib/inviteUrl.js";
-import type * as lib_notificationEmail from "../lib/notificationEmail.js";
-import type * as lib_posthog from "../lib/posthog.js";
-import type * as lib_r2 from "../lib/r2.js";
-import type * as lib_streaks from "../lib/streaks.js";
-import type * as llmCostLedger from "../llmCostLedger.js";
-import type * as notifications from "../notifications.js";
-import type * as onboarding from "../onboarding.js";
-import type * as posthog from "../posthog.js";
-import type * as progress from "../progress.js";
-import type * as taskInstances from "../taskInstances.js";
-import type * as taskScheduler from "../taskScheduler.js";
-import type * as tasks from "../tasks.js";
-import type * as users from "../users.js";
+import type * as invites from "../invites.js";
+import type * as lib_access from "../lib/access.js";
+import type * as lib_goalView from "../lib/goalView.js";
+import type * as lib_notify from "../lib/notify.js";
+import type * as lib_partners from "../lib/partners.js";
+import type * as migrate from "../migrate.js";
+import type * as myGoals from "../myGoals.js";
+import type * as notes from "../notes.js";
+import type * as partner from "../partner.js";
+import type * as push from "../push.js";
+import type * as pushSend from "../pushSend.js";
+import type * as today from "../today.js";
 
 import type {
   ApiFromModules,
@@ -39,29 +34,24 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  chat: typeof chat;
+  account: typeof account;
+  ai: typeof ai;
+  aiUsage: typeof aiUsage;
+  budget: typeof budget;
+  checkIns: typeof checkIns;
   crons: typeof crons;
-  goalCreation: typeof goalCreation;
-  goalTemplates: typeof goalTemplates;
-  goals: typeof goals;
-  invitations: typeof invitations;
-  journal: typeof journal;
-  "lib/invitationAcceptance": typeof lib_invitationAcceptance;
-  "lib/invitationEmail": typeof lib_invitationEmail;
-  "lib/inviteUrl": typeof lib_inviteUrl;
-  "lib/notificationEmail": typeof lib_notificationEmail;
-  "lib/posthog": typeof lib_posthog;
-  "lib/r2": typeof lib_r2;
-  "lib/streaks": typeof lib_streaks;
-  llmCostLedger: typeof llmCostLedger;
-  notifications: typeof notifications;
-  onboarding: typeof onboarding;
-  posthog: typeof posthog;
-  progress: typeof progress;
-  taskInstances: typeof taskInstances;
-  taskScheduler: typeof taskScheduler;
-  tasks: typeof tasks;
-  users: typeof users;
+  invites: typeof invites;
+  "lib/access": typeof lib_access;
+  "lib/goalView": typeof lib_goalView;
+  "lib/notify": typeof lib_notify;
+  "lib/partners": typeof lib_partners;
+  migrate: typeof migrate;
+  myGoals: typeof myGoals;
+  notes: typeof notes;
+  partner: typeof partner;
+  push: typeof push;
+  pushSend: typeof pushSend;
+  today: typeof today;
 }>;
 
 /**
