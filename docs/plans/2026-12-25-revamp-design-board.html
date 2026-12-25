@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>DuoTrak revamp: first design direction</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+.b{--bg:#F6EDDF;--paper:#FFFAF2;--ink:#2E2620;--mut:#6E6053;--line:#E3D3BC;--clay:#A94A28;--pine:#2F6B5E;--butter:#F2C14E;font-family:"Plus Jakarta Sans",sans-serif;color:var(--ink);font-size:14px;line-height:1.45}
+.b *{box-sizing:border-box}.b p,.b h2,.b h3{margin:0}
+.panel{background:var(--bg);border-radius:18px;padding:24px;margin-bottom:16px}
+.panel>h2{font-size:15px;font-weight:700;margin-bottom:16px}
+.logo svg{display:block;width:100%;max-width:470px;height:auto;margin:4px auto 20px}
+.marks{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.marks svg{width:84px;height:84px;flex:none}.marks p{flex:1;min-width:190px;color:var(--mut)}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px}
+.sw div{border-radius:12px;height:92px;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;font-size:12px;font-weight:600;line-height:1.3;border:1px solid var(--line)}
+.sc{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:16px}
+.ph{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:18px 14px;min-height:430px;display:flex;flex-direction:column;gap:12px}
+.b p.cap{font-size:13px;color:var(--mut);margin-top:8px}.cap b{color:var(--ink)}
+.ph h3{font-size:19px;line-height:1.2;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+.btn{background:var(--clay);color:#fff;border-radius:13px;padding:12px;text-align:center;font-weight:700}
+.btn.g{background:none;color:var(--ink);border:1.5px solid var(--line)}
+.card{background:var(--bg);border-radius:14px;padding:12px}.s{font-size:12.5px;color:var(--mut)}
+.row{display:flex;gap:9px;align-items:center}.row>.g{flex:1}
+.push{margin-top:auto}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11px;color:var(--mut)}
+.wk svg{width:100%;display:block;margin-bottom:2px}
+.pill{display:inline-block;border-radius:9px;padding:1px 8px;background:var(--butter);font-weight:700}
+.days{display:flex;gap:4px}.days span{flex:1;text-align:center;border-radius:8px;padding:7px 0;font-weight:700;font-size:12px;border:1.5px solid var(--line)}.days .on{background:var(--ink);color:#fff;border-color:var(--ink)}
+</style></head><body><div class="b">
+<svg width="0" height="0" style="position:absolute"><defs>
+<g id="u" fill="none" stroke-linecap="round" stroke-width="17"><path d="M9 16V38a22 22 0 0 0 44 0V16" stroke="#A94A28"/><g stroke="none"><circle cx="9" cy="16" r="6" fill="#fff"/><circle cx="53" cy="16" r="6" fill="#fff"/><circle cx="11" cy="16" r="3.1" fill="#2E2620"/><circle cx="55" cy="16" r="3.1" fill="#2E2620"/></g></g>
+<g id="o"><circle cx="31" cy="38" r="22" fill="#fff" stroke="#2F6B5E" stroke-width="17"/><circle cx="25" cy="36" r="3.3" fill="#2E2620"/><circle cx="34" cy="36" r="3.3" fill="#2E2620"/><path d="M26 42.5q3.500 3.500 7 0" fill="none" stroke="#2E2620" stroke-width="2.2" stroke-linecap="round"/></g>
+</defs></svg>
+
+<section class="panel logo"><h2>The name is the logo, and the "u" and "o" are the mascots</h2>
+<svg viewBox="0 0 482 104" role="img" aria-label="DuoTrak wordmark with the letters u and o drawn as two characters">
+<g fill="none" stroke="#2E2620" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="33" cy="66" r="22"/><path d="M55 14V88"/>
+<g transform="translate(10 0)"><path d="M232 22V72q0 16 16 16M218 44h30"/>
+<path d="M276 44V88M276 66q0-22 22-22"/>
+<circle cx="341" cy="66" r="22"/><path d="M363 44V88"/>
+<path d="M398 14V88M434 44L402 68L438 88"/></g></g>
+<use href="#u" x="77" y="28"/><use href="#o" x="149" y="28"/></svg>
+<div class="marks">
+<svg viewBox="0 0 160 160"><rect width="160" height="160" rx="36" fill="#F2C14E"/><g transform="translate(12 50)"><use href="#u"/><use href="#o" x="74"/></g></svg>
+<svg viewBox="0 0 160 160"><rect width="160" height="160" rx="36" fill="#2E2620"/><g fill="none" stroke-width="24" stroke-linecap="round"><path d="M122 50L74 110" stroke="#5FA896"/><path d="M40 78L74 110" stroke="#E07A4F"/></g></svg>
+<p>Left: the pair as an app icon. Right: a simpler alternative, one tick made by two people. The tick also works as the check-in animation: you draw your half, your partner draws theirs.</p></div></section>
+
+<section class="panel"><h2>Beige stays, but colour now says who did something</h2>
+<div class="sw"><div style="background:#F6EDDF">Beige<br>background</div><div style="background:#FFFAF2">Paper<br>cards</div><div style="background:#2E2620;color:#fff">Ink<br>text</div><div style="background:#A94A28;color:#fff">Clay<br>you</div><div style="background:#2F6B5E;color:#fff">Pine<br>your partner</div><div style="background:#F2C14E">Butter<br>both of you</div></div></section>
+
+<section class="panel"><h2>The three moments that matter most</h2><div class="sc">
+<div><div class="ph"><h3>What do you want to do?</h3><div class="card" style="font-weight:700">Read for 15 minutes</div><p class="s">On these days</p><div class="days"><span class="on">M</span><span>T</span><span class="on">W</span><span>T</span><span class="on">F</span><span>S</span><span>S</span></div><p class="s">Remind me at</p><div class="card" style="font-weight:700">8:30 pm</div><div class="push btn">Start this week</div><p class="s" style="text-align:center">Help me plan something bigger</p></div><p class="cap"><b>New goal.</b> One screen in place of nine or ten steps.</p></div>
+<div><div class="ph"><div class="row"><span class="av" style="background:var(--clay)">A</span><b>Ama asked you</b></div><h3>"Will you keep me on track with reading this week?"</h3><div class="card"><b>15 minutes, Mon, Wed, Fri</b><p class="s">You'll see the check-ins and can cheer Ama on. About a minute a day.</p></div><div class="push btn">I'm in</div><div class="btn g">Do it together</div><p class="s" style="text-align:center">Not now</p></div><p class="cap"><b>Invitation.</b> Opens from a shared link, readable before signing up.</p></div>
+<div><div class="ph"><h3>Wednesday, one thing to do</h3><div class="card"><b>Read for 15 minutes</b><p class="s" style="margin-bottom:10px">8:30 pm</p><div class="btn">Done</div></div><div class="card row"><span class="av" style="background:var(--pine)">K</span><div class="g"><b>Kojo ran</b><p class="s">3 km</p></div><span class="pill">Cheer</span></div><div class="push"><p style="font-weight:700;margin-bottom:8px">This week together</p><div class="wk" id="wk"></div></div></div><p class="cap"><b>Today.</b> Your next action first, then your partner, then the week.</p></div>
+</div></section>
+<script>
+const d="MTWTFSS",s=[[1,1],[0,0],[0,1],[0,0],[0,0],[0,0],[0,0]];
+wk.innerHTML=s.map(([a,b],i)=>`<div><svg viewBox="0 0 30 30"><rect width="30" height="30" rx="9" fill="${a&&b?'#F2C14E':'#F6EDDF'}"/><g fill="none" stroke-width="4.500" stroke-linecap="round"><path d="M8 15l6 6" stroke="${a?'#A94A28':'#E3D3BC'}"/><path d="M14 21l9-12" stroke="${b?'#2F6B5E':'#E3D3BC'}"/></g></svg>${d[i]}</div>`).join('');
+</script></div></body></html>

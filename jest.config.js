@@ -1,29 +1,21 @@
 const nextJest = require('next/jest');
 
-const createJestConfig = nextJest({
-  // Provide the path to your Next.js app to load next.config.js and .env files in your test environment
-  dir: './',
-});
+const createJestConfig = nextJest({ dir: './' });
 
-// Add any custom config to be passed to Jest
 /** @type {import('jest').Config} */
 const customJestConfig = {
   setupFilesAfterEnv: ['<rootDir>/setupTests.ts'],
   testEnvironment: 'jest-environment-jsdom',
-  moduleNameMapper: {
-    // Map path aliases defined in tsconfig.json or jsconfig.json
-    '^@/(.*)$': '<rootDir>/src/$1',
-    '^@/app/\(app\)/(.*)$': '<rootDir>/src/app/(app)/$1',
-  },
-  // Add more setup options before each test is run
-  testMatch: [
-    "<rootDir>/src/app/(app)/**/*.test.ts?(x)",
-    "**/__tests__/**/*.[jt]s?(x)",
-    "**/?(*.)+(spec|test).[jt]s?(x)"
-  ],
-  // For Next.js App Router, you might need to ignore specific files/folders
-  testPathIgnorePatterns: ["/node_modules/", "/.next/"],
+  moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
+  testMatch: ['**/?(*.)+(spec|test).[jt]s?(x)'],
+  testPathIgnorePatterns: ['/node_modules/', '/.next/', '/.worktrees/'],
+  modulePathIgnorePatterns: ['<rootDir>/.worktrees/', '<rootDir>/.next/'],
 };
 
-// createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
-module.exports = createJestConfig(customJestConfig);
+module.exports = async () => {
+  const config = await createJestConfig(customJestConfig)();
+  // convex-test is published as an ES module only, so Jest converts it.
+  config.transform = { 'node_modules.convex-test.dist': '<rootDir>/tests/convex/transform.js', ...config.transform };
+  config.transformIgnorePatterns = ['/node_modules/(?!(convex-test)/)'];
+  return config;
+};

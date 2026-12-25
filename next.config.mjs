@@ -1,57 +1,28 @@
-import { z } from "zod";
-import dotenv from "dotenv";
+const NEEDED = ["NEXT_PUBLIC_CONVEX_URL", "NEXT_PUBLIC_FIREBASE_API_KEY", "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN", "NEXT_PUBLIC_FIREBASE_PROJECT_ID", "NEXT_PUBLIC_FIREBASE_APP_ID"];
+const missing = NEEDED.filter((name) => !process.env[name]);
+if (missing.length && process.env.NODE_ENV !== "test") throw new Error(`Missing settings: ${missing.join(", ")}. See .env.example.`);
 
-/**
- * Load local env values when present.
- * In CI/prod, env vars may be injected by the runtime, so missing .env.local
- * should not fail startup.
- */
-const dotenvResult = dotenv.config({ path: "./.env.local", quiet: true });
-if (dotenvResult.error && dotenvResult.error.code !== "ENOENT") {
-  console.warn("[next.config.mjs] dotenv load warning:", dotenvResult.error.message);
-}
-
-const envSchema = z.object({
-  NEXT_PUBLIC_API_BASE_URL: z.string().url(),
-  NEXT_PUBLIC_FIREBASE_API_KEY: z.string().min(1),
-  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: z.string().min(1),
-  NEXT_PUBLIC_FIREBASE_PROJECT_ID: z.string().min(1),
-  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: z.string().min(1),
-  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: z.string().min(1),
-  NEXT_PUBLIC_FIREBASE_APP_ID: z.string().min(1),
-  NEXT_PUBLIC_CONVEX_URL: z.string().url(),
-});
-
-try {
-  const envToValidate = { ...dotenvResult.parsed, ...process.env };
-  envSchema.parse(envToValidate);
-} catch (error) {
-  console.error("[next.config.mjs] Invalid environment variables:", error.errors);
-  process.exit(1);
-}
-
-/** @type {import("next").NextConfig} */
-const nextConfig = {
-  webpack: (config) => {
-    config.watchOptions = {
-      ...config.watchOptions,
-      ignored: [
-        "**/duotrak-dashboard*/**",
-        "**/duotrak-ui/**",
-        "**/duotrak_improved_ui/**",
-        "**/node_modules/**",
-      ],
-    };
-    return config;
-  },
-  typescript: {
-    ignoreBuildErrors: false,
-  },
-  pageExtensions: ["tsx", "ts", "jsx", "js"],
-  eslint: {
-    dirs: ["src"],
-  },
-  output: "standalone",
+const HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  // Invite links are secrets, so other sites never learn which page someone came from.
+  { key: "Referrer-Policy", value: "strict-origin" },
+  { key: "Permissions-Policy", value: "geolocation=(), microphone=()" },
+];
+/** Addresses from before the rebuild, so old links and bookmarks still land somewhere sensible. */
+const MOVED = {
+  "/dashboard": "/today", "/signup": "/login", "/forgot-password": "/login", "/password-reset": "/login", "/onboarding/:path*": "/today", "/pending-acceptance": "/partner", "/progress": "/recap",
+  "/profile": "/you", "/journal/:path*": "/you/notes", "/notifications": "/today", "/partner/chat": "/partner", "/invite-partner/:path*": "/partner", "/goals/new-ai": "/goals/bigger", "/goals/:goalId/edit": "/goals/:goalId", "/logout": "/you",
 };
 
-export default nextConfig;
+/** @type {import("next").NextConfig} */
+const config = {
+  output: "standalone",
+  poweredByHeader: false,
+  headers: async () => [{ source: "/:path*", headers: HEADERS }],
+  redirects: async () => [
+    { source: "/invite-acceptance", has: [{ type: "query", key: "token", value: "(?<token>[A-Za-z0-9_-]+)" }], destination: "/invite/:token", permanent: false },
+    ...Object.entries(MOVED).map(([source, destination]) => ({ source, destination, permanent: false })),
+  ],
+};
+export default config;

@@ -82,8 +82,26 @@ export default defineSchema({
     ai_plan_json: v.optional(v.string()),
     planning_mode: v.optional(v.union(v.literal("ai"), v.literal("manual"))),
 
+    // ── Simple goals (2026 rebuild) ──
+    schedule_days: v.optional(v.array(v.number())), // Monday is 0
+    schedule_changes: v.optional(v.array(v.object({ from: v.string(), days: v.array(v.number()) }))),
+    start_day: v.optional(v.string()), // YYYY-MM-DD in the owner's timezone
+    end_day: v.optional(v.string()),
+    reminder_time: v.optional(v.string()), // HH:mm
+    minimum_action: v.optional(v.string()),
+    steps: v.optional(v.array(v.object({ day: v.number(), text: v.string() }))),
+    support_mode: v.optional(v.union(v.literal("solo"), v.literal("cheered"), v.literal("together"))),
+    partner_user_id: v.optional(v.id("users")),
+    paused_at: v.optional(v.number()),
+    finished_at: v.optional(v.number()),
+    owner_reminder_at: v.optional(v.number()),
+    partner_reminder_at: v.optional(v.number()),
+
     updated_at: v.number(),
   })
+    .index("by_partner", ["partner_user_id"])
+    .index("by_owner_reminder", ["owner_reminder_at"])
+    .index("by_partner_reminder", ["partner_reminder_at"])
     .index("by_user", ["user_id"])
     .index("by_shared_group", ["shared_goal_group_id"]),
 
@@ -253,6 +271,51 @@ export default defineSchema({
     .index("by_task_date", ["task_id", "instance_date"])
     .index("by_goal_date", ["goal_id", "instance_date"]),
 
+  /** One row per person, per goal, per day. */
+  check_ins: defineTable({
+    goal_id: v.id("goals"),
+    user_id: v.id("users"),
+    day: v.string(),
+    size: v.union(v.literal("full"), v.literal("small")),
+    photo_id: v.optional(v.id("_storage")),
+    created_at: v.number(),
+  })
+    .index("by_goal_day", ["goal_id", "day"])
+    .index("by_photo", ["photo_id"])
+    .index("by_user_day", ["user_id", "day"]),
+
+  /** What someone chose to do about a day they missed. */
+  missed_days: defineTable({
+    goal_id: v.id("goals"),
+    user_id: v.id("users"),
+    day: v.string(),
+    choice: v.union(v.literal("moved"), v.literal("let_go")),
+    moved_to: v.optional(v.string()),
+    created_at: v.number(),
+  }).index("by_goal_day", ["goal_id", "day"]),
+
+  cheers: defineTable({
+    goal_id: v.id("goals"),
+    from_user_id: v.id("users"),
+    to_user_id: v.id("users"),
+    day: v.string(),
+    kind: v.union(v.literal("cheer"), v.literal("nudge")),
+    created_at: v.number(),
+  })
+    .index("by_goal_day", ["goal_id", "day"])
+    .index("by_from_created", ["from_user_id", "created_at"])
+    .index("by_to_created", ["to_user_id", "created_at"]),
+
+  push_subscriptions: defineTable({
+    user_id: v.id("users"),
+    endpoint: v.string(),
+    p256dh: v.string(),
+    auth: v.string(),
+    created_at: v.number(),
+  })
+    .index("by_user", ["user_id"])
+    .index("by_endpoint", ["endpoint"]),
+
   partnerships: defineTable({
     user1_id: v.id("users"),
     user2_id: v.id("users"),
@@ -283,9 +346,15 @@ export default defineSchema({
   partner_invitations: defineTable({
     sender_id: v.id("users"),
     receiver_id: v.optional(v.id("users")),
-    receiver_name: v.string(),
-    receiver_email: v.string(),
+    receiver_name: v.optional(v.string()),
+    receiver_email: v.optional(v.string()),
     message: v.optional(v.string()),
+    goal_id: v.optional(v.id("goals")),
+    ask: v.optional(v.union(v.literal("cheered"), v.literal("together"))),
+    photo_id: v.optional(v.id("_storage")),
+    claimed_by: v.optional(v.id("users")),
+    claimed_as: v.optional(v.union(v.literal("cheered"), v.literal("together"))),
+    claimed_at: v.optional(v.number()),
     invitation_token: v.string(), // Keep UUID or generate random string
     status: v.string(), // 'pending', 'accepted', etc.
     expires_at: v.optional(v.number()),
@@ -303,6 +372,8 @@ export default defineSchema({
     updated_at: v.number(),
   })
     .index("by_token", ["invitation_token"])
+    .index("by_photo", ["photo_id"])
+    .index("by_claimed_by", ["claimed_by", "status"])
     .index("by_receiver_email", ["receiver_email"])
     .index("by_sender", ["sender_id", "status"]),
 

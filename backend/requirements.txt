@@ -1,6 +1,0 @@
-# Managed by uv. Prefer:
-#   uv sync
-#   uv lock
-#
-# This file is retained for compatibility with tooling that expects requirements.txt.
--r requirements-uv.txt
